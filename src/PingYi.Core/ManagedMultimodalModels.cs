@@ -95,6 +95,8 @@ public sealed record ManagedMultimodalModel(
     public string LocalizedDisplayName => IsEnglishCulture ? Id switch
     {
         "qwen35-2b-q4" => "Qwen3.5 2B · Q4 balanced (recommended)",
+        "qwen35-08b-q4" => "Qwen3.5 0.8B · Q4 lightweight",
+        "qwen35-9b-q4" => "Qwen3.5 9B · Q4 large",
         "qwen35-2b-q8" => "Qwen3.5 2B · Q8 quality",
         "gemma4-e2b-q4" => "Gemma 4 E2B · Q4 latest",
         _ => DisplayName
@@ -103,6 +105,8 @@ public sealed record ManagedMultimodalModel(
     public string LocalizedSummary => IsEnglishCulture ? Id switch
     {
         "qwen35-2b-q4" => "A 2026 native multimodal model with balanced OCR, translation, and multilingual quality.",
+        "qwen35-08b-q4" => "Fast for short selections. Check small print, numbers and complex sentences carefully.",
+        "qwen35-9b-q4" => "For complex images and longer text. Uses more memory and takes longer to load.",
         "qwen35-2b-q8" => "Higher language-model fidelity for translation and small-text correction.",
         "gemma4-e2b-q4" => "Released in June 2026 with image understanding, OCR, translation, and 140+ language pretraining.",
         _ => Summary
@@ -111,6 +115,8 @@ public sealed record ManagedMultimodalModel(
     public string LocalizedHardwareHint => IsEnglishCulture ? Id switch
     {
         "qwen35-2b-q4" => "About 1.82 GiB; 4 GB VRAM may work, 6 GB is safer, and CPU-only mode is supported.",
+        "qwen35-08b-q4" => "About 0.69 GiB to download. Try this for CPU-only or low-VRAM devices.",
+        "qwen35-9b-q4" => "About 6.15 GiB to download. Recommended for 12 GB or more VRAM. CPU inference can be slow.",
         "qwen35-2b-q8" => "About 2.50 GiB; 6 GB or more VRAM is recommended, with CPU-only mode also supported.",
         "gemma4-e2b-q4" => "About 3.17 GiB; 8 GB VRAM is recommended, with automatic CPU fallback on low-memory devices.",
         _ => HardwareHint
@@ -146,6 +152,36 @@ public static class ManagedMultimodalModels
                 668_227_264,
                 "7035e9cb8d7c6a9681d07eef9a364783e86ea4cd73faab2eabb4f43a101830c7"),
             true),
+        new(
+            "qwen35-08b-q4",
+            "Qwen3.5 0.8B · Q4 轻量版",
+            "适合短句和小范围截图。小字、数字和复杂句子建议核对原文。",
+            "unsloth/Qwen3.5-0.8B-GGUF",
+            "88467eb7c8e3b6e7894c794f373050d4dbc6ae8a",
+            "pingyi-qwen3.5-0.8b-q4",
+            "Q4_K_M + F16 mmproj",
+            "Apache-2.0",
+            "2026-03",
+            "下载约 0.69 GiB，适合纯 CPU 或显存较小的设备。",
+            new ManagedModelFile("Qwen3.5-0.8B-Q4_K_M.gguf", 532_517_120,
+                "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517"),
+            new ManagedModelFile("mmproj-F16.gguf", 204_987_232,
+                "56e4c6cfe73b0c82e3e82bc518d7591997e61d81f723fc41a586f4fa69ea2453")),
+        new(
+            "qwen35-9b-q4",
+            "Qwen3.5 9B · Q4 大模型版",
+            "可用于复杂图片和较长文本，加载时间较长，内存占用较高。",
+            "unsloth/Qwen3.5-9B-GGUF",
+            "ae90f0d1c1be2b9250b0ef68265615f6fe3c777b",
+            "pingyi-qwen3.5-9b-q4",
+            "Q4_K_M + F16 mmproj",
+            "Apache-2.0",
+            "2026-03",
+            "下载约 6.15 GiB，建议 12 GB 以上显存，纯 CPU 推理可能较慢。",
+            new ManagedModelFile("Qwen3.5-9B-Q4_K_M.gguf", 5_680_522_464,
+                "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"),
+            new ManagedModelFile("mmproj-F16.gguf", 918_166_080,
+                "f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f")),
         new(
             "qwen35-2b-q8",
             "Qwen3.5 2B · Q8 质量版",

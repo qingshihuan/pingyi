@@ -84,6 +84,7 @@ public sealed class ChatCompatibleOcrProvider(
             bounded.Write(buffer, 0, count);
         }
         string text;
+        bool truncated;
         try
         {
             using var document = JsonDocument.Parse(bounded.ToArray());
@@ -100,6 +101,7 @@ public sealed class ChatCompatibleOcrProvider(
                         item.TryGetProperty("text", out var value) ? value.GetString() : null))
                     : throw new InvalidOperationException();
             }
+            truncated = ModelResponse.ReachedOutputLimit(root, useResponses);
             text = StripMarkdownFence(text.Trim());
         }
         catch (Exception error) when (error is JsonException or KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException)
@@ -111,7 +113,7 @@ public sealed class ChatCompatibleOcrProvider(
         // The service does not report per-character confidence or boxes. Do not invent them.
         return new OcrResult([new OcrBlock(text, new PixelRect(0, 0, image.Width, image.Height), 0)], text,
             options.SourceLanguage == LanguageCatalog.Auto ? TextProcessing.DetectLanguage(text)
-                : LanguageCatalog.NormalizeSource(options.SourceLanguage));
+                : LanguageCatalog.NormalizeSource(options.SourceLanguage)) { IsTruncated = truncated };
     }
 
     private static string StripMarkdownFence(string text)

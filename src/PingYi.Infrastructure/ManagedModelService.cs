@@ -115,7 +115,6 @@ public sealed partial class ManagedModelService : IAsyncDisposable
             EnsureCompleteRuntimeAvailable();
             var directory = GetModelDirectory(model);
             Directory.CreateDirectory(directory);
-            EnsureFreeDiskSpace(model, directory);
 
             var files = new[] { model.ModelFile, model.ProjectorFile };
             long completedBefore = 0;
@@ -135,7 +134,7 @@ public sealed partial class ManagedModelService : IAsyncDisposable
                 }
 
                 await DownloadFileAsync(
-                    model.BuildDownloadUri(file),
+                    _downloadClient, model.BuildDownloadUri(file),
                     destination,
                     file,
                     completedBefore,
@@ -352,8 +351,8 @@ public sealed partial class ManagedModelService : IAsyncDisposable
         }
     }
 
-    private async Task DownloadFileAsync(
-        Uri source,
+    internal static async Task DownloadFileAsync(
+        HttpClient client, Uri source,
         string destination,
         ManagedModelFile expected,
         long completedBefore,
@@ -363,18 +362,25 @@ public sealed partial class ManagedModelService : IAsyncDisposable
     {
         var partial = destination + ".partial";
         var existingLength = File.Exists(partial) ? new FileInfo(partial).Length : 0;
-        if (existingLength > expected.Size)
+        if (existingLength >= expected.Size)
         {
+            if (await IsFileValidAsync(partial, expected, cancellationToken))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                File.Move(partial, destination, true);
+                progress?.Report(new ManagedModelProgress("verify", $"已校验 {expected.FileName}",
+                    completedBefore + expected.Size, packageSize));
+                return;
+            }
             File.Delete(partial);
             existingLength = 0;
         }
 
-        using var response = await SendDownloadRequestAsync(source, existingLength, cancellationToken);
+        // Restart once if the server rejects the offset or sends a mismatched range.
+        using var response = await OpenModelDownloadAsync(client, source, existingLength, expected.Size, cancellationToken);
         var append = existingLength > 0 && response.StatusCode == HttpStatusCode.PartialContent;
-        if (!append)
-        {
-            existingLength = 0;
-        }
+        EnsureFreeDiskSpace(expected.Size - existingLength, partial);
+        if (!append) existingLength = 0;
 
         var mode = append ? FileMode.Append : FileMode.Create;
         await using (var output = new FileStream(
@@ -388,9 +394,17 @@ public sealed partial class ManagedModelService : IAsyncDisposable
         {
             var buffer = new byte[1024 * 1024];
             long downloaded = existingLength;
+            using var idle = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             while (true)
             {
-                var read = await input.ReadAsync(buffer, cancellationToken);
+                idle.CancelAfter(TimeSpan.FromSeconds(45));
+                int read;
+                try { read = await input.ReadAsync(buffer, idle.Token); }
+                catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                { throw new IOException("模型下载超时，请重试以继续下载。 / Model download stalled. Retry to resume."); }
+                idle.CancelAfter(Timeout.InfiniteTimeSpan);
+                if (downloaded + read > expected.Size)
+                    throw new InvalidDataException("模型下载超出预期大小。 / Model download exceeded its expected size.");
                 if (read == 0)
                 {
                     break;
@@ -428,29 +442,38 @@ public sealed partial class ManagedModelService : IAsyncDisposable
         File.Move(partial, destination, true);
     }
 
-    private async Task<HttpResponseMessage> SendDownloadRequestAsync(
-        Uri source,
-        long existingLength,
-        CancellationToken cancellationToken)
+    private static async Task<HttpResponseMessage> OpenModelDownloadAsync(
+        HttpClient client, Uri source, long offset, long size, CancellationToken token)
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, source);
-        if (existingLength > 0)
+        while (true)
         {
-            request.Headers.Range = new RangeHeaderValue(existingLength, null);
-        }
+            using var request = new HttpRequestMessage(HttpMethod.Get, source);
+            if (offset > 0) request.Headers.Range = new RangeHeaderValue(offset, null);
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+            deadline.CancelAfter(TimeSpan.FromSeconds(45));
+            HttpResponseMessage response;
+            try { response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token); }
+            catch (OperationCanceledException) when (!token.IsCancellationRequested)
+            { throw new IOException("模型下载连接超时，请重试。 / Model download connection timed out."); }
 
-        var response = await _downloadClient.SendAsync(
-            request,
-            HttpCompletionOption.ResponseHeadersRead,
-            cancellationToken);
-        request.Dispose();
-        if (!response.IsSuccessStatusCode)
-        {
+            var status = response.StatusCode;
+            var range = response.Content.Headers.ContentRange;
+            var length = response.Content.Headers.ContentLength;
+            if (status == HttpStatusCode.OK && (length is null || length == size)) return response;
+            if (status == HttpStatusCode.PartialContent && range?.Unit == "bytes" &&
+                range.From == offset && range.To == size - 1 && range.Length == size &&
+                (length is null || length == size - offset)) return response;
+
             response.Dispose();
-            throw new HttpRequestException($"魔搭下载返回 HTTP {(int)response.StatusCode}。", null, response.StatusCode);
+            if (offset > 0 && status is HttpStatusCode.RequestedRangeNotSatisfiable or HttpStatusCode.PartialContent)
+            {
+                offset = 0;
+                continue;
+            }
+            if (status is HttpStatusCode.PartialContent or HttpStatusCode.OK)
+                throw new InvalidDataException("模型下载长度或范围无效。 / Invalid model download range.");
+            throw new HttpRequestException($"模型下载返回 HTTP {(int)status}。", null, status);
         }
-
-        return response;
     }
 
     private static async Task<bool> IsFileValidAsync(
@@ -474,7 +497,7 @@ public sealed partial class ManagedModelService : IAsyncDisposable
         return string.Equals(Convert.ToHexString(hash), expected.Sha256, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static void EnsureFreeDiskSpace(ManagedMultimodalModel model, string directory)
+    private static void EnsureFreeDiskSpace(long remainingBytes, string directory)
     {
         var root = Path.GetPathRoot(Path.GetFullPath(directory));
         if (string.IsNullOrWhiteSpace(root))
@@ -483,7 +506,7 @@ public sealed partial class ManagedModelService : IAsyncDisposable
         }
 
         var available = new DriveInfo(root).AvailableFreeSpace;
-        var required = (long)(model.TotalSize * 1.1);
+        var required = (long)(remainingBytes * 1.1);
         if (available < required)
         {
             throw new IOException(

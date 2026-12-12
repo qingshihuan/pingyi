@@ -114,7 +114,7 @@ public sealed class RuntimeDownloadTests
         foreach (var windows in new[] { false, true })
         {
             var bundle = RuntimeCatalog.Pinned(backend, windows);
-            Assert.Equal("b11146", bundle.Tag);
+            Assert.Equal("b12977", bundle.Tag);
             Assert.Equal(backend.StartsWith("cuda") ? 2 : 1, bundle.Assets.Length);
             foreach (var asset in bundle.Assets) { asset.Validate(); Assert.Contains(windows ? "win" : "ubuntu", asset.Name); }
         }

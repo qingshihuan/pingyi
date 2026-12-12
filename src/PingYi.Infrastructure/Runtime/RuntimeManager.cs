@@ -74,7 +74,16 @@ public sealed partial class RuntimeManager : IAsyncDisposable
             .Select(Find).FirstOrDefault(value => value is not null);
     }
 
-    /// <summary>Explicit download/update action. Normal inference never enters this method.</summary>
+    /// <summary>The explicit update button refreshes an existing Auto selection without switching backend families.</summary>
+    public async Task<InstalledRuntime> UpdateAsync(string requested, string selection, bool allowRelays,
+        string[] customRelays, IProgress<ManagedModelProgress>? progress, CancellationToken token)
+    {
+        if (requested == "auto")
+            requested = (await RecommendedInstalledAsync(requested, selection, token))?.Backend ?? requested;
+        return await InstallAsync(requested, selection, allowRelays, customRelays, progress, token);
+    }
+
+    /// <summary>Explicit download or setup. Normal inference never enters this method.</summary>
     public async Task<InstalledRuntime> InstallAsync(string requested, string selection, bool allowRelays,
         string[] customRelays, IProgress<ManagedModelProgress>? progress, CancellationToken token)
     {

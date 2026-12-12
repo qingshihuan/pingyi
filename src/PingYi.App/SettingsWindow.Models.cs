@@ -9,11 +9,11 @@ namespace PingYi.App;
 
 public partial class SettingsWindow
 {
-    private async void ManagedModelCombo_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    private void ManagedModelCombo_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (_isLoadingSettings || _services is null || !ManagedModelExpander.IsVisible) return;
         UpdateManagedModelDescription();
-        await RefreshManagedModelStatusAsync(false);
+        RefreshManagedModelStatus();
     }
     private void ManagedRuntimeBackendCombo_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     { if (!_isLoadingSettings) UpdateManagedRuntimeBackendDescription(); }
@@ -55,7 +55,7 @@ public partial class SettingsWindow
         {
             _managedModelOperation.Dispose(); _managedModelOperation = null;
             SetManagedModelBusy(false);
-            await RefreshManagedModelStatusAsync(false);
+            RefreshManagedModelStatus();
         }
     }
     private void ManagedModelCancelButton_OnClick(object? sender, RoutedEventArgs e) => _managedModelOperation?.Cancel();
@@ -81,23 +81,20 @@ public partial class SettingsWindow
         LoadSettings(_services.Settings);
         SetInlineStatus(ManagedModelStatusText, CaptureUiText.Pick("模型已校验，直接视觉 OCR 与翻译测试通过。", "Model verified; direct vision OCR and translation checks passed."), "SuccessTextBrush");
     }
-    private async Task RefreshManagedModelStatusAsync(bool attemptConfiguredStart)
+    private void RefreshManagedModelStatus()
     {
-        if (_services is null || !ManagedModelExpander.IsVisible || ManagedModelCombo.SelectedItem is not ManagedMultimodalModel selected) return;
-        SetInlineStatus(ManagedModelStatusText, "正在校验已下载模型…", "SecondaryTextBrush");
+        if (_settingsClosed || _services is null || !ManagedModelExpander.IsVisible ||
+            ManagedModelCombo.SelectedItem is not ManagedMultimodalModel selected) return;
         try
         {
-            var status = await _services.ManagedModels.GetStatusAsync(selected);
-            SetInlineStatus(ManagedModelStatusText, status.Message, status.IsInstalled ? "SuccessTextBrush" : status.HasPartialDownload ? "WarningTextBrush" : "SecondaryTextBrush");
-            ManagedModelInstallButton.IsEnabled = !status.IsInstalled;
-            ManagedModelStartButton.IsEnabled = status.IsInstalled;
-            if (attemptConfiguredStart && status.IsInstalled && _services.Settings.ManagedRuntimeEnabled &&
-                string.Equals(_services.Settings.ManagedModelPackageId, selected.Id, StringComparison.OrdinalIgnoreCase))
-            {
-                var result = await _services.ManagedModels.EnsureStartedAsync(selected, _services.Settings.ManagedRuntimeBackend,
-                    new Progress<ManagedModelProgress>(UpdateManagedModelProgress), deviceSelection: _services.Settings.ManagedRuntimeDevice);
-                SetInlineStatus(ManagedModelStatusText, result, "SuccessTextBrush");
-            }
+            var (present, partial) = _services.ManagedModels.InspectModelFiles(selected);
+            var message = present
+                ? CaptureUiText.Pick("模型文件已存在，应用时将校验完整性。", "Model files found. Integrity is checked when applied.")
+                : partial ? CaptureUiText.Pick("发现未完成下载，可继续下载。", "Partial download found. Resume to finish.")
+                    : CaptureUiText.Pick("尚未下载", "Not downloaded");
+            SetInlineStatus(ManagedModelStatusText, message, !present && partial ? "WarningTextBrush" : "SecondaryTextBrush");
+            ManagedModelInstallButton.IsEnabled = !present;
+            ManagedModelStartButton.IsEnabled = present;
         }
         catch (Exception error) { SetInlineStatus(ManagedModelStatusText, UiText.Error(error), "DangerTextBrush"); }
     }

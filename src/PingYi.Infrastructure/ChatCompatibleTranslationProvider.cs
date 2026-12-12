@@ -9,7 +9,8 @@ namespace PingYi.Infrastructure;
 public sealed class ChatCompatibleTranslationProvider(
     HttpClient httpClient,
     ISecretStore secretStore,
-    Func<AppSettings> settingsAccessor) : ITranslationProvider
+    Func<AppSettings> settingsAccessor,
+    bool verifiedCustomModel = false) : ITranslationProvider
 {
     public ProviderMetadata Metadata { get; } = new(
         "custom-chat",
@@ -46,7 +47,7 @@ public sealed class ChatCompatibleTranslationProvider(
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(TimeSpan.FromSeconds(4));
-            var modelIds = await QueryAvailableModelsAsync(endpoint, timeout.Token);
+            var modelIds = await QueryAvailableModelsAsync(endpoint, timeout.Token, allowMissingList: verifiedCustomModel);
             if (modelIds.Length > 0 && !modelIds.Contains(settings.CustomTranslationModel, StringComparer.OrdinalIgnoreCase))
             {
                 return new ProviderAvailability(
@@ -112,7 +113,7 @@ public sealed class ChatCompatibleTranslationProvider(
             ? "自动识别输入语言"
             : $"识别输入为{LanguageCatalog.GetPromptName(request.SourceLanguage)}";
         var targetName = LanguageCatalog.GetPromptName(request.TargetLanguage);
-        var instruction = $"你是专业翻译引擎。{sourceInstruction}，翻译为{targetName}。保留原意、专有名词、段落和换行，只输出译文，不解释。";
+        var instruction = $"你是专业翻译引擎。{sourceInstruction}，翻译为{targetName}。已经是目标语言的内容保持原样，混合语言只翻译其他部分。保留原意、专有名词、数字、段落和换行，只输出译文，不解释。";
         JsonObject payload;
         if (useResponses)
         {
@@ -139,8 +140,7 @@ public sealed class ChatCompatibleTranslationProvider(
         }
         message.Content = new StringContent(payload.ToJsonString(), Encoding.UTF8, "application/json");
 
-        using var response = await httpClient.SendAsync(message, cancellationToken);
-        var responsePayload = await response.Content.ReadAsStringAsync(cancellationToken);
+        using var response = await httpClient.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             throw new ProviderException("custom_translate_http", $"自定义翻译接口返回 HTTP {(int)response.StatusCode}。");
@@ -148,6 +148,7 @@ public sealed class ChatCompatibleTranslationProvider(
 
         try
         {
+            var responsePayload = await RuntimeDownloader.ReadBoundedAsync(response.Content, 1_048_576, cancellationToken);
             using var document = JsonDocument.Parse(responsePayload);
             var root = document.RootElement;
             var text = useResponses
@@ -159,9 +160,10 @@ public sealed class ChatCompatibleTranslationProvider(
                 throw new ProviderException("custom_translate_empty", "自定义翻译接口未返回有效译文。");
             }
 
-            return new TranslationResult(text, request.SourceLanguage, request.TargetLanguage);
+            return new TranslationResult(text, request.SourceLanguage, request.TargetLanguage)
+                { IsTruncated = ModelResponse.ReachedOutputLimit(root, useResponses) };
         }
-        catch (JsonException)
+        catch (Exception error) when (error is JsonException or InvalidDataException)
         {
             // Do not retain an untrusted response body in exception diagnostics.
             throw new ProviderException("custom_translate_schema", "自定义接口响应不符合兼容格式。");
@@ -222,7 +224,8 @@ public sealed class ChatCompatibleTranslationProvider(
 
     private async Task<string[]> QueryAvailableModelsAsync(
         Uri chatEndpoint,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool allowMissingList = false)
     {
         var modelsEndpoint = BuildModelsEndpoint(chatEndpoint);
         var apiKey = await secretStore.GetAsync(SecretKeys.CustomTranslationApiKey, cancellationToken);
@@ -247,7 +250,11 @@ public sealed class ChatCompatibleTranslationProvider(
             if (!string.IsNullOrWhiteSpace(apiKey))
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
 
-            using var response = await httpClient.SendAsync(request, cancellationToken);
+            using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            // Model discovery is optional only for a previously verified custom loopback service.
+            if (page == 0 && allowMissingList && chatEndpoint.IsLoopback &&
+                response.StatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.MethodNotAllowed)
+                return [];
             if (!response.IsSuccessStatusCode)
             {
                 throw new HttpRequestException(
@@ -256,9 +263,9 @@ public sealed class ChatCompatibleTranslationProvider(
                     response.StatusCode);
             }
 
-            var payload = await response.Content.ReadAsStringAsync(cancellationToken);
-            if (Encoding.UTF8.GetByteCount(payload) > 1_048_576)
-                throw new JsonException("模型列表响应超过 1 MiB 限制。");
+            byte[] payload;
+            try { payload = await RuntimeDownloader.ReadBoundedAsync(response.Content, 1_048_576, cancellationToken); }
+            catch (InvalidDataException) { throw new JsonException("模型列表响应超过 1 MiB 限制。"); }
 
             using var document = JsonDocument.Parse(payload);
             var root = document.RootElement;

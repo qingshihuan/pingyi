@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.10.4 — 2026-12-13
+
+- Stop automatic processing on a QR decoder failure or timeout. Reuse successful results immediately and allow a manual task change on the same selection.
+- Show partial OCR and translation results with warnings. Stop before translating truncated source text. Offer settings and retry when a model is missing.
+- Verify completed partial files before resuming, check HTTP ranges and recover from rejected offsets. Opening settings reads file metadata. Installation and cold start still verify file contents.
+- Support verified local endpoints without a model list, count pending models across both service types and keep unsaved key edits on language changes.
+- Update the built-in CPU and Vulkan runtime and the offline fallback catalog to llama.cpp b12977. Offer optional Qwen3.5 0.8B and 9B Q4 models alongside the 2B Q4 default. Ask the model to preserve text already in the target language.
+- Add timing-only diagnostics for post-selection processing. Keep the local bridge and existing approval and credential storage.
+
+## 0.10.3 — 2026-11-19
+
+- Add the Google Gemini API preset, explain hidden unverified models and preserve unsaved API key edits when changing languages. See the [release notes](docs/releases/v0.10.3.md).
+
 ## 0.10.2 — 2026-11-05 — documentation and release maintenance
 
 - Improve release packaging and verify final artifacts before publication.

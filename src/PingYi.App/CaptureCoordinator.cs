@@ -21,6 +21,7 @@ public sealed partial class CaptureCoordinator(AppServices services) : IAsyncDis
     private readonly List<ResultWindow> _pinnedWindows = [];
     private readonly Dictionary<ResultWindow, ImageFrame> _windowImages = [];
     private ResultWindow? _resultWindow;
+    internal ResultWindow? CurrentResult => _resultWindow;
     private IMainWindowShell? _mainWindow;
     private OperationContext? _currentOperation;
     private long _nextOperationId;
@@ -82,15 +83,21 @@ public sealed partial class CaptureCoordinator(AppServices services) : IAsyncDis
             window.BeginPurpose(purpose);
             _windowImages[window] = image;
             window.ShowAt(image.DesktopBounds);
-            await ProcessAsync(operation, window, image);
+            using (timing.Measure("selection_to_result"))
+                await ProcessAsync(operation, window, image);
         }
         catch (OperationCanceledException) when (operation.Token.IsCancellationRequested) { }
         catch (Exception error)
         {
             if (IsCurrent(operation))
             {
-                mainWindow?.Show(); mainWindow?.Activate();
-                mainWindow?.SetGlobalStatus(LinuxDesktopUi.DescribeError(error), true);
+                if (operation.TargetWindow is { } result)
+                    ShowProcessingError(result, error);
+                else
+                {
+                    mainWindow?.Show(); mainWindow?.Activate();
+                    mainWindow?.SetGlobalStatus(LinuxDesktopUi.DescribeError(error), true);
+                }
             }
         }
         finally { if (enteredGate) _operationGate.Release(); EndOperation(operation); }
@@ -194,6 +201,8 @@ public sealed partial class CaptureCoordinator(AppServices services) : IAsyncDis
         var purpose = requestedPurpose ?? window.RequestedPurpose;
         var operation = BeginOperation(window);
         if (operation is null) return;
+        var timing = new CaptureTiming();
+        using var timingScope = timing.Enter();
         var entered = false;
         try
         {
@@ -203,11 +212,18 @@ public sealed partial class CaptureCoordinator(AppServices services) : IAsyncDis
             entered = true;
             EnsureCurrent(operation);
             window.ShowCurrent();
-            await ProcessAsync(operation, window, image);
+            using (timing.Measure("retry_to_result"))
+                await ProcessAsync(operation, window, image);
         }
         catch (OperationCanceledException) when (operation.Token.IsCancellationRequested) { }
-        catch (Exception error) { if (IsCurrent(operation)) window.SetError(UiText.Error(error)); }
+        catch (Exception error) { if (IsCurrent(operation)) ShowProcessingError(window, error); }
         finally { if (entered) _operationGate.Release(); EndOperation(operation); }
+    }
+    private static void ShowProcessingError(ResultWindow window, Exception error)
+    {
+        window.SetError(error is ProviderException { Code: "current_model_missing" }
+            ? CaptureUiText.Pick("请先在设置中选择已验证的模型，然后重试。", "Select a verified model in Settings, then retry.")
+            : UiText.Error(error));
     }
     private async Task ProcessAsync(OperationContext operation, ResultWindow window, ImageFrame image)
     {
@@ -226,7 +242,12 @@ public sealed partial class CaptureCoordinator(AppServices services) : IAsyncDis
     {
         using var phase = CancellationTokenSource.CreateLinkedTokenSource(operationToken);
         phase.CancelAfter(timeout);
-        try { return await action(phase.Token); }
+        try
+        {
+            var result = await action(phase.Token);
+            phase.Token.ThrowIfCancellationRequested();
+            return result;
+        }
         catch (OperationCanceledException error) when (!operationToken.IsCancellationRequested)
         { throw new ProviderException(errorCode, timeoutMessage, error); }
     }

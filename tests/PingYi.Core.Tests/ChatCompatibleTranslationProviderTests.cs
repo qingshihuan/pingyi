@@ -238,6 +238,7 @@ public sealed class ChatCompatibleTranslationProviderTests
                 .GetString();
             Assert.Contains("自动识别输入语言", prompt);
             Assert.Contains("翻译为日语", prompt);
+            Assert.Contains("已经是目标语言的内容保持原样", prompt);
             return Json("{\"choices\":[{\"message\":{\"content\":\"こんにちは\"}}]}");
         });
         var provider = new ChatCompatibleTranslationProvider(

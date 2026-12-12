@@ -156,7 +156,7 @@ internal sealed partial class RuntimeSetupPanel : StackPanel
                 _progress.IsIndeterminate = p.IsIndeterminate; _progress.Value = p.Percentage;
                 _status.Text = UiText.T(p.Message);
             });
-            var runtime = await _manager.InstallAsync((_backend.SelectedItem as ManagedRuntimeBackend)?.Id ?? ManagedRuntimeBackends.Default.Id, SelectedDevice,
+            var runtime = await _manager.UpdateAsync((_backend.SelectedItem as ManagedRuntimeBackend)?.Id ?? ManagedRuntimeBackends.Default.Id, SelectedDevice,
                 AllowMirrors, MirrorPrefixes.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries), progress, _work.Token);
             await RefreshCoreAsync(_work.Token);
             _status.Text = Pick("后端已安装并通过启动／设备检查。点击模型的下载并配置／应用按钮验证推理后生效。", "Runtime installed and launch/device checks passed. Apply the model to verify inference and use it.") + $"\n{runtime.Backend} · {runtime.Tag}";

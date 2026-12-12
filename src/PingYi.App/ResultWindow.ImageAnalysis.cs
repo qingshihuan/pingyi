@@ -64,6 +64,7 @@ public partial class ResultWindow
     { if (AnalyzeRequested is not null) await AnalyzeRequested(CapturePurpose.TranslateText); }
     internal string BuildCopyText() => Purpose switch
     {
+        CapturePurpose.TranslateText when _incomplete && string.IsNullOrEmpty(TranslationTextBox.Text) => SourceTextBox.Text ?? "",
         CapturePurpose.TranslateText => $"{UiText.T("原文")}{Environment.NewLine}{SourceTextBox.Text}{Environment.NewLine}{Environment.NewLine}{UiText.T("译文")}{Environment.NewLine}{TranslationTextBox.Text}",
         CapturePurpose.DecodeQrCode => string.Join(Environment.NewLine + Environment.NewLine, _qrResults.Select(result => result.Text)),
         _ => TranslationTextBox.Text ?? string.Empty

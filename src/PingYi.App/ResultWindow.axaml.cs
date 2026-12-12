@@ -14,6 +14,7 @@ public partial class ResultWindow : Window
 {
     private CorePixelRect _anchor;
     private bool _allowClose;
+    private bool _incomplete;
     public ResultWindow()
     {
         InitializeComponent();
@@ -47,6 +48,7 @@ public partial class ResultWindow : Window
     public void ClosePermanently() { _allowClose = true; Close(); }
     public void SetLoading(string status, string privacy)
     {
+        _incomplete = false;
         ClearQrResults();
         SetStatusVisual(status, "SecondaryTextBrush", "BrandBrush", true);
         PrivacyText.Text = privacy; SourceTextBox.Text = string.Empty; TranslationTextBox.Text = string.Empty;
@@ -55,13 +57,32 @@ public partial class ResultWindow : Window
     public void SetSource(OcrResult result, string providerName)
     {
         SourceTextBox.Text = result.PlainText;
+        if (result.IsTruncated)
+        {
+            TranslationTextBox.Text = string.Empty;
+            SetIncomplete(CaptureUiText.Pick("识字结果不完整，已暂停翻译。请缩小选区重试。",
+                "OCR was cut short. Translation paused. Try a smaller area."));
+            return;
+        }
         SetStatusVisual(UiText.IsEnglish ? $"{providerName} recognized the text · translating…" : $"{providerName} 已识别 · 正在翻译…",
             "SecondaryTextBrush", "BrandBrush", true);
     }
     public void SetTranslation(TranslationResult result, string providerName)
     {
         TranslationTextBox.Text = result.Text;
+        if (result.IsTruncated)
+        {
+            SetIncomplete(CaptureUiText.Pick("译文不完整。可复制已有内容或重试。",
+                "Translation incomplete. Copy the partial text or retry."));
+            return;
+        }
         SetStatusVisual(UiText.IsEnglish ? $"Complete · {providerName}" : $"处理完成 · {providerName}", "SuccessTextBrush", "SuccessBrush", false);
+    }
+    private void SetIncomplete(string message)
+    {
+        _incomplete = true;
+        SetStatusVisual(message, "WarningTextBrush", "WarningBrush", false);
+        RepairButton.IsVisible = false;
     }
     public void SetError(string message, bool keepSource = false)
     {
@@ -84,7 +105,8 @@ public partial class ResultWindow : Window
         if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
         {
             await clipboard.SetTextAsync(text);
-            SetStatusVisual(status, "SuccessTextBrush", "SuccessBrush", false);
+            if (!_incomplete && !ProcessingProgress.IsVisible)
+                SetStatusVisual(status, "SuccessTextBrush", "SuccessBrush", false);
         }
     }
     private async void RetryButton_OnClick(object? sender, RoutedEventArgs e)
@@ -92,7 +114,7 @@ public partial class ResultWindow : Window
         var button = sender as Button;
         if (button is not null) button.IsEnabled = false;
         try { if (RetryRequested is not null) await RetryRequested.Invoke(); }
-        finally { if (button is not null) button.IsEnabled = true; }
+        finally { if (button is not null) button.IsEnabled = !ProcessingProgress.IsVisible; }
     }
     private void PinButton_OnClick(object? sender, RoutedEventArgs e)
     { Topmost = PinButton.IsChecked == true; PinButtonLabel.Text = UiText.T(Topmost ? "已固定" : "固定"); }

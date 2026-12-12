@@ -16,31 +16,28 @@ import urllib.request
 import zipfile
 
 
-LLAMA_VERSION = "b10227"
+CATALOG = json.loads(
+    (Path(__file__).resolve().parent.parent / "packaging" / "llama-runtime.json").read_text(encoding="utf-8")
+)
+LLAMA_VERSION = CATALOG["tag_name"]
+
+
+def pinned_asset(backend: str, file_suffix: str) -> dict[str, str]:
+    name = f"llama-{LLAMA_VERSION}-bin-{file_suffix}"
+    asset, = (item for item in CATALOG["assets"] if item["name"] == name)
+    if asset["state"] != "uploaded" or not asset["digest"].startswith("sha256:"):
+        raise ValueError(f"Invalid runtime metadata for {name}")
+    return {"backend": backend, "name": name, "sha256": asset["digest"][7:]}
+
+
 ASSETS = {
     "win-x64": (
-        {
-            "backend": "vulkan",
-            "name": "llama-b10227-bin-win-vulkan-x64.zip",
-            "sha256": "f6aeab1674c445d54b59d8ae5f7be581ebdae2aac74e523234d057386ae54184",
-        },
-        {
-            "backend": "cpu",
-            "name": "llama-b10227-bin-win-cpu-x64.zip",
-            "sha256": "fa78c20c800d32df50067afda92cc3380c0e62e783ce5c6bb9bbf864aa87c31a",
-        },
+        pinned_asset("vulkan", "win-vulkan-x64.zip"),
+        pinned_asset("cpu", "win-cpu-x64.zip"),
     ),
     "linux-x64": (
-        {
-            "backend": "vulkan",
-            "name": "llama-b10227-bin-ubuntu-vulkan-x64.tar.gz",
-            "sha256": "ec481577abfa57aa7b7cec7b3e4b2ec1a61dd9146f5a1c229d4ea78a038fbdbc",
-        },
-        {
-            "backend": "cpu",
-            "name": "llama-b10227-bin-ubuntu-x64.tar.gz",
-            "sha256": "80c4c32a459d12a18db5043ac485ba91abe32a0b1c40231d942d1b36169412c4",
-        },
+        pinned_asset("vulkan", "ubuntu-vulkan-x64.tar.gz"),
+        pinned_asset("cpu", "ubuntu-x64.tar.gz"),
     ),
 }
 
@@ -120,7 +117,7 @@ def extract_runtime_payload(
                 "ggml.dll",
                 "ggml-base.dll",
                 "ggml-cpu-*.dll",
-                "libomp140.x86_64.dll",
+                "libomp.dll",
             ]
             optional_patterns: list[str] = []
             if backend == "vulkan":

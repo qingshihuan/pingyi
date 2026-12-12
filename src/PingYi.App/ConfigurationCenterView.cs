@@ -115,6 +115,8 @@ internal sealed partial class ConfigurationCenterView : UserControl
         RefreshLanguage();
         Status(T("测试文字和图片能力后，在“当前模型”中选择。修改后点击保存并应用。", "Test text and vision, then select this model under Current model. Save to apply edits."));
     }
+    internal int PendingModelCount => _profiles.Sum(p => p.Models.Count(m => !m.TextVerified || !m.VisionVerified));
+
     internal ModelConfiguration BuildDraft()
     {
         if (_busy) throw new ProviderException("profile_operation_active", "请先完成或取消服务请求，再保存配置。 / Finish or cancel the service request before saving.");

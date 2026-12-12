@@ -6,8 +6,7 @@ namespace PingYi.App;
 public sealed partial class AppServices : IAsyncDisposable
 {
     private readonly HttpClient _httpClient;
-    private readonly HttpClient _inferenceClient = new(new SocketsHttpHandler
-        { AllowAutoRedirect = false, ConnectTimeout = TimeSpan.FromSeconds(8) }) { Timeout = Timeout.InfiniteTimeSpan };
+    private readonly HttpClient _inferenceClient;
     private readonly HttpClient _imageAnalysisClient = new(new HttpClientHandler { AllowAutoRedirect = false })
         { Timeout = Timeout.InfiniteTimeSpan };
     private ManagedModelProgress? _managedProgress;
@@ -38,11 +37,15 @@ public sealed partial class AppServices : IAsyncDisposable
 
     internal AppServices(AppDataPaths paths, ISettingsStore settingsStore, ISecretStore secretStore,
         AppSettings settings, IGlobalHotkeyService hotkeyService,
-        IScreenCaptureService screenCaptureService, IImageCropper imageCropper, HttpClient httpClient)
+        IScreenCaptureService screenCaptureService, IImageCropper imageCropper, HttpClient httpClient,
+        IQrCodeDecoder? qrCodeDecoder = null, HttpMessageHandler? inferenceHandler = null)
     {
         Paths = paths; SettingsStore = settingsStore; SecretStore = secretStore; Settings = settings;
         HotkeyService = hotkeyService; ScreenCaptureService = screenCaptureService;
         ImageCropper = imageCropper; _httpClient = httpClient;
+        QrCodeDecoder = qrCodeDecoder ?? new ZxingQrCodeDecoder();
+        _inferenceClient = new HttpClient(inferenceHandler ?? new SocketsHttpHandler
+            { AllowAutoRedirect = false, ConnectTimeout = TimeSpan.FromSeconds(8) }) { Timeout = Timeout.InfiniteTimeSpan };
         ManagedModels = new ManagedModelService(paths);
         UpdateService = new GitHubReleaseUpdateService(httpClient);
 
@@ -68,7 +71,7 @@ public sealed partial class AppServices : IAsyncDisposable
     public IGlobalHotkeyService HotkeyService { get; }
     public IScreenCaptureService ScreenCaptureService { get; }
     public IImageCropper ImageCropper { get; }
-    public IQrCodeDecoder QrCodeDecoder { get; } = new ZxingQrCodeDecoder();
+    public IQrCodeDecoder QrCodeDecoder { get; }
     public ManagedModelService ManagedModels { get; }
     public GitHubReleaseUpdateService UpdateService { get; }
     public Task<ProviderAvailability> ManagedRuntimeStartupTask

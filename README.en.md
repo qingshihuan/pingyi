@@ -4,10 +4,9 @@
 
 A Windows / Ubuntu desktop tool for screenshot recognition, translation, image description and local QR decoding. **Recognition and translation share one current multimodal model.** Image description and prompt reconstruction use the same selection.
 
-This README describes the unified multimodal architecture in v0.10.0. [Download packages and read upgrade notes](https://github.com/qingshihuan/pingyi/releases/tag/v0.10.0). Older releases retain the behavior documented for their version.
+[Download the latest Complete edition](https://github.com/qingshihuan/pingyi/releases/latest) · [v0.10.4 changes](CHANGELOG.md) · [Earlier upgrade guide](docs/releases/v0.10.0.md)
 
-
-The [v0.10.1 performance update](https://github.com/qingshihuan/pingyi/releases/tag/v0.10.1) displays fresh raw Windows capture pixels and encodes only the selected region after selection. See the [capture performance report](docs/CAPTURE_PERFORMANCE.md) for three-monitor measurements, render versus input readiness, reproduction and limitations. The release, application and package filenames use version `0.10.1`.
+Windows displays raw pixels first and encodes the selected region after selection. See the [capture performance report](docs/CAPTURE_PERFORMANCE.md) for three-monitor measurements, limitations and post-selection timing.
 
 ## Current model architecture
 
@@ -28,13 +27,25 @@ The runtime backend defaults to **Automatic (default)**: use a compatible GPU wh
 
 **Detect and configure automatically** appears on the setup wizard's first screen and at the top of Local models. It detects hardware, prepares a usable runtime, reuses or downloads the model, verifies recognition and translation, then saves it as the current model. It reuses the configured model or starts with the recommended Qwen3.5 2B Q4 (about 1.82 GiB). The wizard returns to the main window after verified setup, supports retry on failure, and keeps manual model/runtime selection in an expandable section. Setup can be cancelled and retains unsaved API, key and general-setting drafts. See [runtime download sources](docs/RUNTIME_DOWNLOADS.md) for online and bundled versions.
 
+| Use case | Local model | Initial download |
+| --- | --- | --- |
+| CPU or limited VRAM, short passages | Qwen3.5 0.8B Q4. Check fine print and numbers. | 0.69 GiB |
+| Everyday recognition and translation | Qwen3.5 2B Q4, the default for first-time setup | 1.82 GiB |
+| Larger inputs, more time and VRAM available | Qwen3.5 9B Q4, suggested for 12 GB VRAM or more | 6.15 GiB |
+
+Sizes include the vision projector. Memory usage depends on the context, selection and hardware. The existing 2B Q8 and Gemma 4 E2B options remain available. Settings reads file metadata, while setup and cold start verify file contents. A complete partial download can be recovered offline. The downloader retries an invalid range once.
+
+Manually configured loopback services that passed both capability tests can use the selected model when discovery returns 404 or 405. Other failures still stop the request. The hidden model count includes local and cloud API profiles.
+
 ## Capture and privacy
 
 Home and runtime details update automatically after configuration saves and check local model state every two seconds while visible. API “Verified” means saved image/text capability evidence, not a live connectivity or quota check. Status refresh does not call APIs, download or start models, or overwrite setting drafts.
 
 Use the main capture button, `Ctrl+Alt+D` on Windows, or `Ctrl+Shift+D` on Linux X11. Hotkeys can be recorded or edited under Hotkeys. Wayland uses the system screenshot portal and requires a desktop-managed global shortcut; see [Linux capture](docs/LINUX_CAPTURE.md).
 
-Automatic capture first attempts local QR decoding. A decoded QR stays local; otherwise the current model recognizes and translates the image. Image description and prompt reconstruction remain explicit actions in the result window. Remote image/text requests require consent for that destination. QR decoding works without a configured model; other tasks explain when a current model is missing.
+Automatic capture checks for QR codes locally. A successful scan displays decoded codes immediately. A normal scan with no codes proceeds to recognition and translation. A failed or timed-out scan pauses without sending the selection. Retry or choose another task manually. QR decoding works without a model. Other tasks offer settings and retry in the result window.
+
+When a model reports truncated OCR, translation pauses. Truncated translations remain available with a separate warning. Copying partial output keeps the warning out of the copied text. Translation instructions ask the model to preserve content already in the target language.
 
 Remote transfer dialogs offer Cancel, Allow once, and Allow and remember. Remembered approval survives restart and covers desktop screenshot recognition, translation and image analysis only for the same service, address, protocol and model. New destinations require confirmation. Clear approvals under General → Reset remote transfer prompts. Only destination digests are added to existing local settings, without keys, screenshots or text; browser-extension consent remains separate.
 

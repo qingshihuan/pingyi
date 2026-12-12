@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version to place in the package names
-        required: true
-        default: 0.10.0
+        description: Package version (leave empty to read .github/release-version.txt)
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -42,8 +42,9 @@ jobs:
           import subprocess
           from pathlib import Path
 
-          if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
-              version = os.environ["REQUESTED_VERSION"].strip()
+          requested = os.environ["REQUESTED_VERSION"].strip()
+          if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch" and requested:
+              version = requested
           elif os.environ["GITHUB_REF"].startswith("refs/tags/v"):
               version = os.environ["GITHUB_REF_NAME"][1:]
           else:
@@ -259,7 +260,7 @@ jobs:
           body_path: ${{ needs.version.outputs.notes }}
           prerelease: ${{ contains(needs.version.outputs.version, '-') }}
           draft: false
-          make_latest: false
+          make_latest: ${{ github.ref == 'refs/heads/main' && !contains(needs.version.outputs.version, '-') }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: release-assets/*

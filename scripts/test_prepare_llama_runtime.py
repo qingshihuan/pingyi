@@ -25,7 +25,7 @@ WINDOWS_REQUIRED = {
     "ggml.dll",
     "ggml-base.dll",
     "ggml-cpu-x64.dll",
-    "libomp140.x86_64.dll",
+    "libomp.dll",
 }
 
 
@@ -45,6 +45,18 @@ def write_tar(path: Path, names: set[str]) -> None:
 
 
 class PrepareLlamaRuntimeTests(unittest.TestCase):
+    def test_packaged_files_share_the_offline_catalog(self) -> None:
+        catalog = prepare.CATALOG
+        self.assertEqual("b12977", prepare.LLAMA_VERSION)
+        self.assertEqual(14, len({asset["name"] for asset in catalog["assets"]}))
+        for runtime, assets in prepare.ASSETS.items():
+            self.assertEqual({"cpu", "vulkan"}, {asset["backend"] for asset in assets})
+            for asset in assets:
+                expected = next(a for a in catalog["assets"] if a["name"] == asset["name"])
+                self.assertEqual("sha256:" + asset["sha256"], expected["digest"])
+                self.assertGreater(expected["size"], 0)
+                self.assertIn("win-" if runtime == "win-x64" else "ubuntu-", asset["name"])
+
     def test_linux_package_declares_llama_runtime_libraries(self) -> None:
         control = (SCRIPT.parent.parent / "packaging" / "linux" / "control").read_text(
             encoding="utf-8"

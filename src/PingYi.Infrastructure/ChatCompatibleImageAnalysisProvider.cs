@@ -72,15 +72,9 @@ public sealed class ChatCompatibleImageAnalysisProvider(
                 using var doc = JsonDocument.Parse(body);
                 var root = doc.RootElement;
                 string text;
-                var reachedOutputLimit = false;
                 if (useResponses)
                 {
                     text = OpenAiResponsesApi.ReadOutputText(root).Trim();
-                    reachedOutputLimit = root.TryGetProperty("incomplete_details", out var details) &&
-                        details.ValueKind == JsonValueKind.Object &&
-                        details.TryGetProperty("reason", out var reason) &&
-                        reason.ValueKind == JsonValueKind.String &&
-                        reason.GetString() == "max_output_tokens";
                 }
                 else
                 {
@@ -90,12 +84,10 @@ public sealed class ChatCompatibleImageAnalysisProvider(
                         reply.ValueKind != JsonValueKind.Object || !reply.TryGetProperty("content", out var content))
                         throw new JsonException();
                     text = ReadText(content).Trim();
-                    reachedOutputLimit = choices[0].TryGetProperty("finish_reason", out var reason) &&
-                        reason.ValueKind == JsonValueKind.String && reason.GetString() == "length";
                 }
                 if (text.Length == 0)
                     throw new ProviderException("image_analysis_empty", "视觉模型没有返回有效内容；请检查模型的图片支持并重试。");
-                if (reachedOutputLimit)
+                if (ModelResponse.ReachedOutputLimit(root, useResponses))
                     text += options.OutputLanguage == "en-US"
                         ? "\n\n[Output reached the model's token limit; this result may be incomplete.]"
                         : "\n\n[输出达到模型长度上限，以上内容可能不完整。]";

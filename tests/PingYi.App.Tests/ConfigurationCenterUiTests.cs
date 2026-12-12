@@ -27,6 +27,25 @@ public sealed class ConfigurationCenterUiTests
     private static Button FindButton(Control view, string content) => Controls<Button>(view).Single(b => Equals(b.Content, content));
 
     [AvaloniaFact]
+    public void Unverified_local_models_are_counted_across_language_changes_without_saving_the_key()
+    {
+        UiText.Configure("zh-CN");
+        var window = new SettingsWindow();
+        try
+        {
+            var local = A with { Id = "on-device", Endpoint = "http://127.0.0.1:11434/v1",
+                Models = [new("local-vision", true, false)] };
+            window.LoadSettings(new AppSettings { ModelConfiguration = new() { LocalServices = [local] } });
+            Assert.Contains("1 个已配置的 API 模型", window.CurrentModelHintMessage);
+            window.ConfigurationCenter.KeyEditor.Text = "draft";
+            UiText.Configure("en-US");
+            Assert.Contains("1 configured API model", window.CurrentModelHintMessage);
+            Assert.Equal("draft", window.ConfigurationCenter.KeyEditor.Text);
+        }
+        finally { window.Close(); UiText.Configure("zh-CN"); }
+    }
+
+    [AvaloniaFact]
     public void Current_selector_excludes_text_only_and_unverified_models_and_shares_one_selection()
     {
         UiText.Configure("zh-CN");

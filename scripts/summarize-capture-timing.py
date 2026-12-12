@@ -2,6 +2,7 @@
 import argparse
 import json
 import math
+import re
 import statistics
 from collections import defaultdict
 
@@ -10,6 +11,20 @@ def percentiles(values):
     ordered = sorted(values)
     return {"n": len(ordered), "p50_ms": round(statistics.median(ordered), 2),
             "p95_ms": round(ordered[math.ceil(len(ordered) * 0.95) - 1], 2)}
+
+
+def summarize_processing(lines):
+    # Accept only timing fields for known stages. Ignore all other stderr output.
+    pattern = re.compile(
+        r"^\[PingYi\.CaptureTiming\] id=\d+ stage=(qr_decode|model_ready_warm|model_ready_cold|model_probe|ocr|"
+        r"translation|image_analysis|selection_to_result|retry_to_result) duration_ms=(\d+\.\d+) "
+    )
+    durations = defaultdict(list)
+    for line in lines:
+        match = pattern.match(line)
+        if match:
+            durations[match[1]].append(float(match[2]))
+    return {stage: percentiles(values) for stage, values in durations.items()}
 
 
 def summarize(lines):
@@ -42,6 +57,8 @@ def summarize(lines):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--processing", action="store_true",
+                        help="Read PINGYI_CAPTURE_TIMING output and summarize post-selection stages")
     parser.add_argument("input", type=argparse.FileType("r", encoding="utf-8-sig"))
     args = parser.parse_args()
-    print(json.dumps(summarize(args.input), indent=2))
+    print(json.dumps((summarize_processing if args.processing else summarize)(args.input), indent=2))

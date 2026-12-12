@@ -66,6 +66,8 @@ public sealed partial class CaptureCoordinator
             if (resolved.IsManaged)
             {
                 window.UpdateLoadingStatus(UiText.Get("String.ModelLoadingWait"));
+                using var startupTiming = CaptureTiming.Current?.Measure(services.ManagedModels.HasRunningOwnedBackend
+                    ? "model_ready_warm" : "model_ready_cold");
                 await WithTimeoutAsync(token => WaitForModelAsync(operation, window, token, true), ManagedRuntimeTimeout, operation.Token,
                     "managed_runtime_timeout", UiText.Get("String.ModelStartTimeout"));
             }
@@ -75,6 +77,7 @@ public sealed partial class CaptureCoordinator
                 throw new ProviderException("image_analysis_configuration_changed", UiText.Get("String.VisionConfigurationChanged"));
             window.UpdateLoadingStatus(UiText.Get(purpose == CapturePurpose.DescribeImage
                 ? "String.AnalysisDescribing" : "String.AnalysisPrompting"));
+            using var inferenceTiming = CaptureTiming.Current?.Measure("image_analysis");
             var result = await services.TaskImageAnalyzer(originalSettings, purpose).AnalyzeAsync(image,
                 new ImageAnalysisOptions(purpose, language), operation.Token);
             EnsureCurrent(operation);

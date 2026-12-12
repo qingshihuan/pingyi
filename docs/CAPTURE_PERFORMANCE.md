@@ -1,5 +1,13 @@
 # Screenshot startup investigation — 2026-11-05
 
+## Processing time after selection in v0.10.4
+
+Set `PINGYI_CAPTURE_TIMING=1` for a test process, then pipe the timing output into `python scripts/summarize-capture-timing.py --processing -`. Use generated test content. The parser reads only known stage names and numeric durations and reports counts, median and P95. Keep the original JSONL mode for the overlay benchmark below.
+
+`qr_decode` measures one local scan. `model_ready_cold` and `model_ready_warm` distinguish whether an owned process was already running at entry. These measure the wait until readiness, including any startup already in progress. `model_probe` times availability. `ocr`, `translation` and `image_analysis` cover provider calls. `selection_to_result` begins once the selected image is ready and the result window opens. `retry_to_result` covers a new task on that selection. Both include any time waiting for user approval and can end in cancellation or error. Separate runs by task and provider when comparing results. Stage names never include model responses, credentials or user content.
+
+## Earlier overlay measurements
+
 This is development-branch evidence, not a release announcement or a guarantee for other desktops.
 
 ## Measured bottleneck

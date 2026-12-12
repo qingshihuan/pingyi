@@ -74,7 +74,7 @@ public sealed class RuntimeCatalogTests
         using var client = new HttpClient(new Handler(_ => throw new HttpRequestException("Synthetic offline condition")));
         var result = await new RuntimeCatalog(client).ResolveAsync("cuda13", true, default);
         Assert.True(result.IsPinnedFallback);
-        Assert.Equal("b11146", result.Tag);
+        Assert.Equal("b12977", result.Tag);
         Assert.Equal(2, result.Assets.Length);
     }
     private sealed class Handler(Func<HttpRequestMessage, JsonObject> value) : HttpMessageHandler

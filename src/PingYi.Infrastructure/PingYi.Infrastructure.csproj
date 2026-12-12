@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\PingYi.Core\PingYi.Core.csproj" />
+    <EmbeddedResource Include="..\..\packaging\llama-runtime.json" LogicalName="PingYi.llama-runtime.json" />
   </ItemGroup>
 
   <ItemGroup>

@@ -41,6 +41,8 @@ public sealed class RuntimeCatalog(HttpClient client)
                 if (tags.Length != 1) throw new InvalidDataException("Stable release did not identify one binary build.");
                 tag = tags[0];
                 using var binaries = await GetJsonAsync("https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/" + tag, deadline.Token);
+                if (binaries.RootElement.GetProperty("tag_name").GetString() != tag)
+                    throw new InvalidDataException("Binary build does not match the release.");
                 return ParseOfficialRelease(binaries.RootElement, backend, windows);
             }
             return ParseOfficialRelease(root, backend, windows);
@@ -104,31 +106,10 @@ public sealed class RuntimeCatalog(HttpClient client)
 
     public static RuntimeBundle Pinned(string backend, bool windows)
     {
-        const string tag = "b11146"; // Official binary build associated with stable v0.5.0, verified 2026-09-29.
-        RuntimeAsset Asset(string name, long size, string sha) => new(tag, name, size, sha);
-        var assets = (windows, backend) switch
-        {
-            (true, "cuda12") => new[] {
-                Asset("llama-b11146-bin-win-cuda-12.4-x64.zip", 253869799, "3c806a6ceccc3dae1c743ceb1a1fb2cce5b76f40bfbd4c6b7b8afb6ef45a5807"),
-                Asset("cudart-llama-bin-win-cuda-12.4-x64.zip", 391443627, "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6") },
-            (true, "cuda13") => new[] {
-                Asset("llama-b11146-bin-win-cuda-13.4-x64.zip", 149758833, "b1866c0ce76bc7bfb0c24b33e9a37e9669f1be18539b12c74ce361f81c41f047"),
-                Asset("cudart-llama-bin-win-cuda-13.4-x64.zip", 423535356, "738f8c251ac22b70c3ae6f83a10cf222725df0395246a2cf58f32bdb85fbe668") },
-            (false, "cuda12") => new[] {
-                Asset("llama-b11146-bin-ubuntu-cuda-12.8-x64.tar.gz", 168920581, "c2ab9e19838513ff69d1af8d999ad717dd3c7ee4714ac04c7ed5ab9077c50e4e"),
-                Asset("cudart-llama-b11146-bin-ubuntu-cuda-12.8-x64.tar.gz", 594373356, "1466daea60aad1144819e151b2bae19d54556cf1da6c129c4f55a5ded2637c25") },
-            (false, "cuda13") => new[] {
-                Asset("llama-b11146-bin-ubuntu-cuda-13.4-x64.tar.gz", 149265156, "1603d9c00a4b6eac8298c5c7868cdb080a3ac31948ab1e457441d71ce274dd7e"),
-                Asset("cudart-llama-b11146-bin-ubuntu-cuda-13.4-x64.tar.gz", 440231388, "7c2af505f8b26ecd3707ab7723fa985fee1df233b7c1d60e5e17724b536d15bb") },
-            (true, "rocm") => new[] { Asset("llama-b11146-bin-win-rocm-10.0-x64.zip", 251910679, "5dee283ec0fd5f38f29df0929769a07266ac6047f74381c153eb54b441e4ef99") },
-            (false, "rocm") => new[] { Asset("llama-b11146-bin-ubuntu-rocm-10.0-x64.tar.gz", 234721151, "50e79dc559a11af3ea59391d416e9a704a715ac6be94352dbba710782c5dd7d1") },
-            (true, "vulkan") => new[] { Asset("llama-b11146-bin-win-vulkan-x64.zip", 32127004, "55a378aa095b466979d85075234f66d7655c7a7483222af0c006c0e55b4d7bd6") },
-            (false, "vulkan") => new[] { Asset("llama-b11146-bin-ubuntu-vulkan-x64.tar.gz", 30598492, "d3ce40fce7403cc93bcf5718fc46c6efb61ed9709f8e5d9f10c86bf0e30e8fb3") },
-            (true, "cpu") => new[] { Asset("llama-b11146-bin-win-cpu-x64.zip", 18560055, "14cf1303ca9ac3abd94816850532f9f9a69ac66fbaca3776fc6f9061c2fac1d1") },
-            (false, "cpu") => new[] { Asset("llama-b11146-bin-ubuntu-x64.tar.gz", 16998357, "c150306eb16b5ab696f76a8bdf810c35fd98a24e82158742e6fa28f420ff8410") },
-            _ => throw new ProviderException("runtime_catalog_unavailable", "尚无此平台的可信离线运行包清单，请重试官方源或使用内置 Vulkan／CPU。")
-        };
-        foreach (var asset in assets) asset.Validate();
-        return new RuntimeBundle(backend, tag, assets);
+        // Packaging and offline recovery must use the same verified release metadata.
+        using var manifest = typeof(RuntimeCatalog).Assembly.GetManifestResourceStream("PingYi.llama-runtime.json")
+            ?? throw new InvalidDataException("Bundled runtime catalog missing.");
+        using var document = JsonDocument.Parse(manifest);
+        return ParseOfficialRelease(document.RootElement, backend, windows);
     }
 }

@@ -17,8 +17,16 @@ public sealed class ManagedMultimodalModelsTests
             Assert.Matches("^[0-9a-f]{40}$", model.Revision);
             Assert.Equal("modelscope.cn", model.BuildDownloadUri(model.ModelFile).Host);
             Assert.Equal("https", model.BuildDownloadUri(model.ModelFile).Scheme);
-            Assert.True(model.ModelFile.Size > 1_000_000_000);
-            Assert.True(model.ProjectorFile.Size > 400_000_000);
+            if (model.Id == "qwen35-08b-q4")
+            {
+                Assert.Equal(532_517_120, model.ModelFile.Size);
+                Assert.Equal(204_987_232, model.ProjectorFile.Size);
+            }
+            else
+            {
+                Assert.True(model.ModelFile.Size > 1_000_000_000);
+                Assert.True(model.ProjectorFile.Size > 400_000_000);
+            }
             Assert.Matches("^[0-9a-f]{64}$", model.ModelFile.Sha256);
             Assert.Matches("^[0-9a-f]{64}$", model.ProjectorFile.Sha256);
             Assert.Equal("Apache-2.0", model.License);
@@ -29,6 +37,11 @@ public sealed class ManagedMultimodalModelsTests
     public void RecommendedModel_IsNewQwen35AndFitsLightweightTarget()
     {
         var model = ManagedMultimodalModels.Recommended;
+        Assert.Single(ManagedMultimodalModels.All, entry => entry.IsRecommended);
+        Assert.True(ManagedMultimodalModels.TryGet("qwen35-08b-q4", out var light));
+        Assert.True(ManagedMultimodalModels.TryGet("qwen35-9b-q4", out var large));
+        Assert.True(light.TotalSize < model.TotalSize && model.TotalSize < large.TotalSize);
+        Assert.True(large.ModelFile.Size > uint.MaxValue);
 
         Assert.Equal("qwen35-2b-q4", model.Id);
         Assert.Contains("Qwen3.5", model.DisplayName, StringComparison.Ordinal);

@@ -30,7 +30,10 @@ public sealed record OcrOptions(
 public sealed record OcrResult(
     IReadOnlyList<OcrBlock> Blocks,
     string PlainText,
-    string DetectedLanguage);
+    string DetectedLanguage)
+{
+    public bool IsTruncated { get; init; }
+}
 
 public sealed record TranslationRequest(
     string Text,
@@ -40,7 +43,10 @@ public sealed record TranslationRequest(
 public sealed record TranslationResult(
     string Text,
     string SourceLanguage,
-    string TargetLanguage);
+    string TargetLanguage)
+{
+    public bool IsTruncated { get; init; }
+}
 
 public sealed record ProviderMetadata(
     string Id,

@@ -86,8 +86,7 @@ public partial class SettingsWindow
         ResetCaptureApprovalsButton.Content = CaptureUiText.Pick("恢复远程发送确认", "Reset remote transfer prompts");
         CaptureApprovalsHint.Text = CaptureUiText.Pick("清除“同意并不再提示”的记录。下次向 API 发送截图或识别文字前会重新询问，立即生效。",
             "Clear remembered approvals. The next API transfer of a screenshot or recognized text will ask again. Takes effect immediately.");
-        CurrentModelHint.Text = CaptureUiText.Pick("截图识字、翻译、图片描述与提示词反推共用此模型。请先在 API 模型管理中测试接口模型，或在本地模型管理中下载并验证本机模型。未验证和纯文本模型不能设为当前模型。",
-            "Recognition, translation, image description and prompt reconstruction share this model. Test an endpoint under API models, or download and verify a model under Local models. Unverified and text-only models cannot be selected.");
+        RefreshCurrentModelHint();
         RefreshCurrentModelsButton.Content = CaptureUiText.Pick("刷新可用模型", "Refresh verified models");
         TargetLanguageLabel.Text = CaptureUiText.Pick("翻译目标语言", "Translation target language");
         ApiModelHint.Text = CaptureUiText.Pick("统一管理本地和云端 API 模型，包括 Ollama、LM Studio 与兼容接口。这里连接已有服务；模型下载、推理后端和显卡设置在“本地模型管理”中。",
@@ -97,19 +96,21 @@ public partial class SettingsWindow
         AutomaticLocalSetupButton.Content = CaptureUiText.Pick("一键检测并自动配置", "Detect and configure automatically");
         AutomaticLocalSetupCancelButton.Content = CaptureUiText.Pick("取消", "Cancel");
         AutomaticLocalSetupHint.Text = CaptureUiText.Pick(
-            "自动检测显卡、准备后端和模型，验证识字与翻译后保存并设为当前模型。显卡不可用时使用 CPU。已有模型优先复用，首次下载推荐模型约 1.82 GiB。",
-            "Detect hardware, prepare the runtime and model, then verify recognition and translation before saving and selecting it. Use CPU when GPUs are unavailable. Reuse your configured model; the first recommended download is about 1.82 GiB.");
+            "优先复用已配置模型，首次使用推荐 2B Q4（约 1.82 GiB）。自动检测显卡，必要时使用 CPU。纯 CPU 或小显存可在下方手动选 0.8B（约 0.69 GiB）。通过识字和翻译测试后才保存。",
+            "Setup reuses your model or starts with 2B Q4 (1.82 GiB). It detects GPUs and can fall back to CPU. For CPU or low VRAM, choose 0.8B (0.69 GiB) below. Setup saves only after OCR and translation tests pass.");
         Avalonia.Automation.AutomationProperties.SetName(AutomaticLocalSetupButton, AutomaticLocalSetupButton.Content.ToString());
         Avalonia.Automation.AutomationProperties.SetName(AutomaticLocalSetupCancelButton, AutomaticLocalSetupCancelButton.Content.ToString());
         UiLanguageLabel.Text = CaptureUiText.Pick("界面语言", "Interface language");
         Avalonia.Automation.AutomationProperties.SetName(SaveSettingsButton, CaptureUiText.Pick("保存并应用", "Save and apply"));
         SaveSettingsButton.Content = CaptureUiText.Pick("保存并应用", "Save and apply");
+    }
 
-        // Do not rebuild the model selector here: BuildDraft() commits the active
-        // editor and clears its password box. Language changes must preserve unsaved
-        // API-key drafts, so refresh only the explanatory text from the saved baseline.
-        var pendingApiModels = _baselineConfiguration?.Services.Sum(profile =>
-            profile.Models.Count(model => !model.TextVerified || !model.VisionVerified)) ?? 0;
+    private void RefreshCurrentModelHint()
+    {
+        // Reading the editor's profile list avoids committing or clearing an unsaved API key.
+        CurrentModelHint.Text = CaptureUiText.Pick("截图识字、翻译、图片描述与提示词反推共用此模型。请先在 API 模型管理中测试接口模型，或在本地模型管理中下载并验证本机模型。未验证和纯文本模型不能设为当前模型。",
+            "Recognition, translation, image description and prompt reconstruction share this model. Test an endpoint under API models, or download and verify a model under Local models. Unverified and text-only models cannot be selected.");
+        var pendingApiModels = ConfigurationCenter.PendingModelCount;
         if (pendingApiModels > 0)
         {
             var explanation = UiText.IsEnglish

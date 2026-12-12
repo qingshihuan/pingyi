@@ -8,7 +8,8 @@ public static class ConfiguredProviders
     public static ITranslationProvider Translation(HttpClient client, ISecretStore secrets, AppSettings settings)
     {
         var route = ConfigurationRouting.Resolve(settings, ModelTasks.Translation);
-        var provider = new ChatCompatibleTranslationProvider(client, new ProfileSecretStore(secrets, Credential(route)), () => route.Settings);
+        var provider = new ChatCompatibleTranslationProvider(client, new ProfileSecretStore(secrets, Credential(route)),
+            () => route.Settings, verifiedCustomModel: !route.IsManaged);
         return route.IsExplicit ? new RoutedTranslation(provider, Metadata(provider.Metadata, route)) : provider;
     }
     public static IOcrProvider Ocr(HttpClient client, ISecretStore secrets, AppSettings settings)
@@ -16,7 +17,7 @@ public static class ConfiguredProviders
         var route = ConfigurationRouting.Resolve(settings, ModelTasks.Ocr);
         var scoped = new ProfileSecretStore(secrets, Credential(route));
         var provider = new ChatCompatibleOcrProvider(client, scoped, () => route.Settings,
-            new ChatCompatibleTranslationProvider(client, scoped, () => route.Settings));
+            new ChatCompatibleTranslationProvider(client, scoped, () => route.Settings, verifiedCustomModel: !route.IsManaged));
         return route.IsExplicit ? new RoutedOcr(provider, Metadata(provider.Metadata, route)) : provider;
     }
     public static IImageAnalysisProvider Image(HttpClient client, ISecretStore secrets, AppSettings settings, CapturePurpose purpose)

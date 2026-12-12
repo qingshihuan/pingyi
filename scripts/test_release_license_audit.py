@@ -77,7 +77,7 @@ class ReleaseLicenseAuditTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (root / "pingyi-complete.edition").write_text("PingYi Complete\n", encoding="utf-8")
-            (root / "libomp140.x86_64.dll").write_bytes(b"test runtime")
+            (root / "libomp.dll").write_bytes(b"test runtime")
 
             self.assertEqual([], audit.validate_licenses(root))
 

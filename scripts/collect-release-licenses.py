@@ -247,7 +247,8 @@ def collect_models(output: Path, complete: bool) -> list[dict[str, object]]:
         components.append(
             {
                 "name": "llama.cpp",
-                "version": "b10227",
+                "version": json.loads((PROJECT_ROOT / "packaging" / "llama-runtime.json").read_text(
+                    encoding="utf-8"))["tag_name"],
                 "kind": "CPU/Vulkan runtime",
                 "licenseFiles": [str((component_dir / copied).relative_to(output))],
             }

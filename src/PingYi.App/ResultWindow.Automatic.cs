@@ -54,4 +54,13 @@ public partial class ResultWindow
         _automaticDecision = decision;
         RefreshAutomaticPresentation();
     }
+
+    public void SetAutomaticProbeFailure()
+    {
+        SetStatusVisual(CaptureUiText.Pick("二维码检测失败，未发送截图。请缩小选区或重试。",
+            "QR check failed. Nothing sent. Try a smaller area or retry."),
+            "WarningTextBrush", "WarningBrush", false);
+        PrivacyText.Text = CaptureUiText.Pick("也可以手动选择翻译。远程模型会按当前授权接收选区。",
+            "You can choose Translate below. Remote models use your current sharing approval.");
+    }
 }

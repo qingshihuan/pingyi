@@ -71,7 +71,7 @@ public partial class SettingsWindow
                 SetManagedModelBusy(false);
                 AutomaticLocalSetupCancelButton.IsVisible = false;
                 AutomaticLocalSetupProgress.IsVisible = false;
-                await RefreshManagedModelStatusAsync(false);
+                RefreshManagedModelStatus();
                 if (_runtimeHardware is not null) await _runtimeHardware.RefreshAsync();
                 await RefreshRuntimeStatusAsync(true);
             }

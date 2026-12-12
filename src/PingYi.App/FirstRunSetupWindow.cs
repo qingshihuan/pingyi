@@ -130,7 +130,7 @@ internal sealed class FirstRunSetupWindow : Window
                         {
                             AutomaticButton,
                             new TextBlock { Text = CaptureUiText.Pick("自动检测显卡、准备后端与模型，验证识字和翻译后保存并开始使用。显卡不适用时自动选择 CPU。", "Detect hardware, prepare the runtime and model, then verify recognition and translation before saving. Use CPU when no GPU is usable."), TextWrapping = TextWrapping.Wrap },
-                            new TextBlock { Text = CaptureUiText.Pick("优先复用已配置模型；首次使用推荐的 Qwen3.5 2B Q4（约 1.82 GiB，Apache-2.0）。仅点击配置按钮后下载缺失文件。", "Reuse the configured model; first-time setup uses Qwen3.5 2B Q4 (about 1.82 GiB, Apache-2.0). Missing files download only after you start setup."), TextWrapping = TextWrapping.Wrap }
+                            new TextBlock { Text = CaptureUiText.Pick("优先复用已有模型，首次使用推荐 Qwen3.5 2B Q4（约 1.82 GiB）。纯 CPU 或小显存可手动选 0.8B（约 0.69 GiB）。点击配置后才下载缺失文件。", "Setup reuses your model or starts with Qwen3.5 2B Q4 (1.82 GiB). For CPU or low VRAM, choose 0.8B (0.69 GiB) manually. Downloads start only when you begin setup."), TextWrapping = TextWrapping.Wrap }
                         } }
                     },
                     _progress, _status, CancelButton, ManualOptions, ApiButton, ExistingButton
@@ -157,7 +157,7 @@ internal sealed class FirstRunSetupWindow : Window
     private void UpdateDetails()
     {
         if (_models.SelectedItem is ManagedMultimodalModel model)
-            _details.Text = $"{model.LocalizedDisplayName}\n{model.TotalSize / 1073741824d:0.00} GiB · {model.License}\n{model.LocalizedHardwareHint}";
+                _details.Text = $"{model.LocalizedDisplayName} · {model.License}\n{model.LocalizedSummary}\n{model.LocalizedHardwareHint}";
     }
     private void SetBusy(bool busy)
     {

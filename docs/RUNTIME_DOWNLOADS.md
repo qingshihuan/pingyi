@@ -1,30 +1,27 @@
-# 后端下载来源与版本核对
+# 本地推理后端与下载来源
 
-核对日期：2026-11-04（北京时间）。这是当日检查结果，后续官方版本可能继续更新。
+更新于 2026-12-13。截屏释义 v0.10.4 使用 [llama.cpp v1.1.1](https://github.com/ggml-org/llama.cpp/releases/tag/v1.1.1) 发布说明指向的 [b12977 二进制构建](https://github.com/ggml-org/llama.cpp/releases/tag/b12977)。
 
-## 在线下载
+## 可以离线使用哪些组件
 
-程序通过 [llama.cpp 官方最新发布接口](https://api.github.com/repos/ggml-org/llama.cpp/releases/latest) 获取最新稳定版，并读取发布说明指向的官方二进制构建。此次核对为 [v0.9.0](https://github.com/ggml-org/llama.cpp/releases/tag/v0.9.0)，对应 [b12110](https://github.com/ggml-org/llama.cpp/releases/tag/b12110)。
+Windows 和 Ubuntu x64 完全版均内置 CPU 与 Vulkan。安装包、许可证清单和离线备用目录共用 [固定版本文件](../packaging/llama-runtime.json)。其中列出了两个平台共 14 个文件的官方地址、字节数和 SHA-256。模型权重需由用户首次配置时下载，也可使用已有本地 API。文件齐全后，本地识字和翻译无需访问网络。
 
-| 后端 | Windows x64 主运行包 | Ubuntu x64 主运行包 |
+| 后端 | Windows x64 | Ubuntu x64 |
 | --- | --- | --- |
-| CPU | [b12110 CPU](https://github.com/ggml-org/llama.cpp/releases/download/b12110/llama-b12110-bin-win-cpu-x64.zip) | [b12110 CPU](https://github.com/ggml-org/llama.cpp/releases/download/b12110/llama-b12110-bin-ubuntu-x64.tar.gz) |
-| Vulkan | [b12110 Vulkan](https://github.com/ggml-org/llama.cpp/releases/download/b12110/llama-b12110-bin-win-vulkan-x64.zip) | [b12110 Vulkan](https://github.com/ggml-org/llama.cpp/releases/download/b12110/llama-b12110-bin-ubuntu-vulkan-x64.tar.gz) |
-| CUDA 12 | [b12110 CUDA 12.4](https://github.com/ggml-org/llama.cpp/releases/download/b12110/llama-b12110-bin-win-cuda-12.4-x64.zip) | [b12110 CUDA 12.8](https://github.com/ggml-org/llama.cpp/releases/download/b12110/llama-b12110-bin-ubuntu-cuda-12.8-x64.tar.gz) |
-| CUDA 13 | [b12110 CUDA 13.4](https://github.com/ggml-org/llama.cpp/releases/download/b12110/llama-b12110-bin-win-cuda-13.4-x64.zip) | [b12110 CUDA 13.4](https://github.com/ggml-org/llama.cpp/releases/download/b12110/llama-b12110-bin-ubuntu-cuda-13.4-x64.tar.gz) |
-| ROCm | [b12110 ROCm 10.0](https://github.com/ggml-org/llama.cpp/releases/download/b12110/llama-b12110-bin-win-rocm-10.0-x64.zip) | [b12110 ROCm 10.0](https://github.com/ggml-org/llama.cpp/releases/download/b12110/llama-b12110-bin-ubuntu-rocm-10.0-x64.tar.gz) |
+| CPU | 内置 | 内置 |
+| Vulkan | 内置 | 内置 |
+| CUDA 12 | 12.4 | 12.8 |
+| CUDA 13 | 13.5 | 13.5 |
+| ROCm | 10.0 | 10.0 |
 
-CUDA 还需同一发布下匹配平台和 CUDA 小版本的 `cudart` 文件。程序会同时选取并检查依赖，不能只下载主运行包：
+CUDA 同时校验匹配平台和小版本的 `cudart` 依赖。显卡是否可用以实际驱动和设备检测为准。
 
-- [Windows CUDA 12.4 依赖](https://github.com/ggml-org/llama.cpp/releases/download/b12110/cudart-llama-bin-win-cuda-12.4-x64.zip)
-- [Windows CUDA 13.4 依赖](https://github.com/ggml-org/llama.cpp/releases/download/b12110/cudart-llama-bin-win-cuda-13.4-x64.zip)
-- [Ubuntu CUDA 12.8 依赖](https://github.com/ggml-org/llama.cpp/releases/download/b12110/cudart-llama-b12110-bin-ubuntu-cuda-12.8-x64.tar.gz)
-- [Ubuntu CUDA 13.4 依赖](https://github.com/ggml-org/llama.cpp/releases/download/b12110/cudart-llama-b12110-bin-ubuntu-cuda-13.4-x64.tar.gz)
+## 如何更新
 
-以上 14 个下载链接均返回 HTTP 200，文件长度与官方资产信息一致；Ubuntu CUDA 13 首次网络请求失败，重试通过。使用官方响应执行程序的版本解析，10 种平台/后端组合均解析到 b12110，并验证官方 URL、文件大小与 SHA-256 元数据。此次没有下载和运行全部 CUDA/ROCm 文件，链接检查不等于本机驱动兼容性验证。
+在“设置 → 本地模型管理”选择目标后端，点击“下载安装／更新后端”。自动模式优先更新已选设备对应的可用后端。程序查询[官方稳定版本](https://api.github.com/repos/ggml-org/llama.cpp/releases/latest)和对应构建，查询失败时明确显示正在使用内置清单。备用下载源只负责传输，校验值来自官方发布记录或固定清单。新包解压后须通过启动检查，GPU 包还要检测到硬件设备。应用模型后会验证识字和翻译能力。
 
-## 内置版本与备用清单
+一键配置优先复用已有模型和可用后端。升级应用会刷新内置组件，已单独安装的后端仍优先使用。显式选择 CPU 时不会启动 GPU 后端。选择“自动”且没有指定设备时，GPU 无法通过验证可改用 CPU。
 
-安装包内固定的 CPU/Vulkan 及 `RuntimeCatalog.Pinned` 备用清单仍为 **b11146**（对应当时 v0.5.0）。这些属于固定恢复组件，不应称为最新版本。在线查询失败时界面会明确提示使用内置可信清单。
+## 验证范围
 
-“一键检测并自动配置”优先复用已安装后端，缺失时才准备下载；它不强制替换已工作的运行包。“下载安装／更新后端”会查询上面的最新稳定版本。第三方备用源只传输公开文件，校验值仍取自官方或固定可信清单，不从备用源获取新的信任信息。
+本次从官方获取并核对了 Windows 和 Ubuntu 的 CPU、Vulkan 压缩包。Windows 实机验证了 CPU 启动、Vulkan 双卡枚举、Qwen3.5 多模态推理及选定显卡的后端升级。CUDA 与 ROCm 仅核对发布元数据和解析规则，未做对应硬件实测。

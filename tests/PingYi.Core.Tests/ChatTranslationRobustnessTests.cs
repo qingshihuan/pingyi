@@ -8,6 +8,31 @@ namespace PingYi.Core.Tests;
 public sealed class ChatTranslationRobustnessTests
 {
     [Theory]
+    [InlineData(404)]
+    [InlineData(405)]
+    public async Task Missing_list_remains_an_error_for_unverified_probes_and_explicit_discovery(int code)
+    {
+        using var client = new HttpClient(new StubHandler(_ => new HttpResponseMessage((HttpStatusCode)code)));
+        var unverified = CreateProvider(client);
+        Assert.False((await unverified.GetAvailabilityAsync()).IsAvailable);
+        var verified = new ChatCompatibleTranslationProvider(client, new StubSecretStore(),
+            () => new AppSettings { CustomTranslationModel = "test-model" }, verifiedCustomModel: true);
+        await Assert.ThrowsAsync<HttpRequestException>(() => verified.GetAvailableModelsAsync());
+    }
+
+    [Fact]
+    public async Task Oversized_provider_responses_are_rejected()
+    {
+        using var client = new HttpClient(new StubHandler(_ => Json(new string(' ', 1_048_577) +
+            "{\"choices\":[{\"message\":{\"content\":\"sample\"}}]}")));
+        var provider = CreateProvider(client);
+        var error = await Assert.ThrowsAsync<ProviderException>(() =>
+            provider.TranslateAsync(new TranslationRequest("sample", "en", "zh")));
+        Assert.Equal("custom_translate_schema", error.Code);
+        Assert.False((await provider.GetAvailabilityAsync()).IsAvailable);
+    }
+
+    [Theory]
     [InlineData("not-json")]
     [InlineData("null")]
     [InlineData("[]")]

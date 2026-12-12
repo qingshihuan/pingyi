@@ -1,6 +1,6 @@
 # Third-party notices
 
-Screen Insight (截屏释义, formerly PingYi) is MIT licensed. This notice describes the v0.10.0 unified-model architecture; historical release notes describe older packages.
+Screen Insight (截屏释义, formerly PingYi) is MIT licensed. This notice covers v0.10.4. Earlier releases have their own package manifests.
 
 
 ## Shipped components
@@ -11,7 +11,7 @@ The development capture optimization uses the existing Avalonia/SkiaSharp packag
 - SkiaSharp 3.119.4 and transitive native graphics components: the licenses and upstream notices supplied by their NuGet packages.
 - ZXing.Net 0.16.11 for local QR decoding: Apache-2.0.
 - .NET 10 and System.Security.Cryptography.ProtectedData: the exact runtime/package license and third-party notices included with the build.
-- Pinned llama.cpp CPU and Vulkan runtimes: MIT. The bundled revision is recorded by `scripts/prepare-llama-runtime.py`; no model weights are bundled.
+- [llama.cpp v1.1.1](https://github.com/ggml-org/llama.cpp/releases/tag/v1.1.1) uses the upstream [b12977 build](https://github.com/ggml-org/llama.cpp/releases/tag/b12977) under MIT. The [shared runtime catalog](packaging/llama-runtime.json) pins the CPU and Vulkan packages and the optional backend downloads.
 - LLVM OpenMP, when present: Apache-2.0 with LLVM exception. GNU libgomp, when present: GPL-3.0 with GCC Runtime Library Exception 3.1. The collector includes these only when the corresponding native binaries are present; Linux packages may rely on the system libgomp1 dependency.
 
 PaddleOCR, ONNX Runtime, Argos Translate, CTranslate2, SentencePiece and the embedded Python/PyInstaller inference runtime have been removed, along with traditional OCR/translation model bundles. Google Cloud Vision and Baidu OCR/translation adapters are removed. No corresponding runtime, model or license bundle is copied into new packages.
@@ -23,6 +23,8 @@ Automatic backend detection is the default selection and uses CPU as the fallbac
 One-click local setup in both the setup wizard and Local models reuses installed runtimes and configured models, downloading missing components only after the user starts setup. It uses the same pinned model hashes and official runtime digest checks. The source/version audit is documented in [runtime downloads](docs/RUNTIME_DOWNLOADS.md); these UI entry points do not replace the bundled runtime or add dependencies.
 
 ## User-downloaded models and services
+
+Optional [Qwen3.5 0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B), [2B](https://huggingface.co/Qwen/Qwen3.5-2B) and [9B](https://huggingface.co/Qwen/Qwen3.5-9B) models use Apache-2.0. The app downloads the selected Unsloth GGUF weights and matching vision projector separately. The 2B Q4 package remains the default for new installations.
 
 Model downloads use pinned ModelScope revisions, expected lengths and SHA-256 values from `ManagedMultimodalModels`. The UI presents each model's source, license and device guidance before downloading. Model weights and remote service credentials are not included in releases. Users should review the applicable model/service terms. Capability verification is not a quality, performance or legal-use guarantee.
 
