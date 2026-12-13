@@ -145,4 +145,69 @@
   <Style Selector="Button.toolbar-action:disabled /template/ ContentPresenter">
     <Setter Property="Opacity" Value="0.5" />
   </Style>
+  <Style Selector="RadioButton.model-option">
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    <Setter Property="VerticalAlignment" Value="Stretch"/>
+    <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                CornerRadius="13" BorderThickness="1.5" Padding="14,15">
+          <Grid>
+            <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                              HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"/>
+            <Border x:Name="Ring" CornerRadius="10" Width="18" Height="18" Margin="0,2,0,0"
+                    BorderBrush="{DynamicResource TertiaryTextBrush}" BorderThickness="1.5"
+                    VerticalAlignment="Top" HorizontalAlignment="Right">
+              <Path x:Name="Tick" Data="M 1 5 L 4 8 L 10 1" Stroke="White"
+                    StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" Width="11" Height="9"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="RadioButton.model-option:pointerover">
+    <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/>
+    <Setter Property="Background" Value="{DynamicResource HoverBackgroundBrush}"/>
+  </Style>
+  <Style Selector="RadioButton.model-option:checked">
+    <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource BrandBrush}"/>
+  </Style>
+  <Style Selector="RadioButton.model-option:checked /template/ Border#Ring">
+    <Setter Property="Background" Value="{DynamicResource ActionFillBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource ActionFillBrush}"/>
+  </Style>
+  <Style Selector="RadioButton.model-option /template/ Path#Tick">
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
+  <Style Selector="RadioButton.model-option:checked /template/ Path#Tick">
+    <Setter Property="IsVisible" Value="True"/>
+  </Style>
+  <Style Selector="RadioButton.model-option:checked TextBlock.workspace-label">
+    <Setter Property="Foreground" Value="{DynamicResource BrandBrush}"/>
+  </Style>
+  <Style Selector="RadioButton.model-option:focus-visible">
+    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryTextBrush}"/>
+  </Style>
+  <Style Selector="RadioButton.model-option:disabled">
+    <Setter Property="Opacity" Value="0.6"/>
+  </Style>
+  <Style Selector="Button.small-action">
+    <Setter Property="MinHeight" Value="32"/>
+    <Setter Property="Padding" Value="10,5"/>
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="CornerRadius" Value="8"/>
+  </Style>
+  <Style Selector="Expander.setup-options">
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+    <Setter Property="CornerRadius" Value="11"/>
+  </Style>
 </Styles>

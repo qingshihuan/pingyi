@@ -142,7 +142,7 @@ jobs:
           python -m unittest discover -s scripts -p "test_*.py"
           python scripts/audit-secrets.py --ref HEAD
       - name: Install packaging tools
-        run: sudo apt-get update && sudo apt-get install -y dpkg-dev
+        run: sudo apt-get update && sudo apt-get install -y dpkg-dev xvfb xauth dbus-x11
       - name: Build Linux release
         env:
           RELEASE_VERSION: ${{ needs.version.outputs.version }}
@@ -162,6 +162,15 @@ jobs:
           done
           PINGYI_LLAMA_RUNTIME_SOURCE="$PWD/artifacts/llama-runtime/linux-x64" \
             ./scripts/publish.sh "$version" complete
+      - name: Verify portable update and first launch on X11
+        if: ${{ !contains(needs.version.outputs.version, '-') }}
+        timeout-minutes: 3
+        env:
+          PINGYI_TEST_LINUX_VERSION: ${{ needs.version.outputs.version }}
+          XDG_SESSION_TYPE: x11
+        run: |
+          dbus-run-session -- xvfb-run -a dotnet test tests/PingYi.Core.Tests/PingYi.Core.Tests.csproj \
+            -c Release --no-build --filter FullyQualifiedName~Published_linux_package_activates_after_startup
       - name: Verify Debian packages on clean Ubuntu systems
         run: |
           for image in ubuntu:22.04 ubuntu:24.04; do

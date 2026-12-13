@@ -117,6 +117,14 @@ internal sealed partial class ConfigurationCenterView : UserControl
     }
     internal int PendingModelCount => _profiles.Sum(p => p.Models.Count(m => !m.TextVerified || !m.VisionVerified));
 
+    // Checking whether it is safe to restart must never commit edits or clear the key field.
+    internal bool HasUnsavedChanges =>
+        _busy || _pendingKeys.Count != 0 || _clearKey.IsChecked == true || !string.IsNullOrEmpty(_key.Text) ||
+        !_profiles.SequenceEqual(_configuration.AllServices) ||
+        _editing is { } profile && (_name.Text != profile.Name || _endpoint.Text != profile.Endpoint ||
+            (_protocol.SelectedItem as ApiProtocolChoice)?.Id != profile.Protocol ||
+            (_model.Text ?? "") != profile.DefaultModel);
+
     internal ModelConfiguration BuildDraft()
     {
         if (_busy) throw new ProviderException("profile_operation_active", "请先完成或取消服务请求，再保存配置。 / Finish or cancel the service request before saving.");

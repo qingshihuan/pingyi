@@ -17,9 +17,8 @@ public sealed class VideoPreviewTests
     {
         UiText.Configure("zh-CN");
         var calls = 0;
-        var firstRun = new FirstRunSetupWindow(true,
-            (_, _, _, _) => { calls++; return Task.CompletedTask; },
-            (_, _, _, _) => { calls++; return Task.CompletedTask; },
+        var firstRun = new FirstRunSetupWindow(
+            (_, _, _) => { calls++; return Task.FromResult(new AppSettings()); },
             (_, _) => { calls++; return Task.CompletedTask; }) { RequestedThemeVariant = ThemeVariant.Light };
         var home = new MainWindow { Width = 1040, Height = 720, RequestedThemeVariant = ThemeVariant.Light };
         var settings = new SettingsWindow { Width = 1040, Height = 760, RequestedThemeVariant = ThemeVariant.Light };
@@ -27,7 +26,7 @@ public sealed class VideoPreviewTests
         try
         {
             firstRun.Show();
-            Assert.True(firstRun.DownloadButton.IsEnabled);
+            Assert.True(firstRun.AutomaticButton.IsEnabled);
             Save(firstRun, "first-run");
             Assert.Equal(0, calls);
             firstRun.Hide();
@@ -44,7 +43,7 @@ public sealed class VideoPreviewTests
             Text(home, "CaptureHotkeyText", "Ctrl Alt D");
             Save(home, "home");
             settings.Show();
-            settings.FindControl<TabControl>("SettingsTabs")!.SelectedIndex = 3;
+            settings.SelectApiSettings();
             Save(settings, "custom-service");
             result.Show();
             result.BeginPurpose(CapturePurpose.Auto);

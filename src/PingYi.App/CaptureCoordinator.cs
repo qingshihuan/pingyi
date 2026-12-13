@@ -27,6 +27,7 @@ public sealed partial class CaptureCoordinator(AppServices services) : IAsyncDis
     private long _nextOperationId;
     private int _disposeState;
     public bool IsCapturingScreen { get; private set; }
+    internal bool HasActiveOperation { get { lock (_operationSync) return _operations.Count != 0; } }
 
     public async Task StartCaptureAsync(IMainWindowShell? mainWindow, CapturePurpose purpose = CapturePurpose.Auto,
         CaptureTiming? timing = null)

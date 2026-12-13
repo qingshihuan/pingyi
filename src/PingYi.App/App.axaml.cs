@@ -8,7 +8,6 @@ using Avalonia.Markup.Xaml;
 using SkiaSharp;
 using PingYi.Core;
 using PingYi.Infrastructure;
-using System.Diagnostics;
 
 namespace PingYi.App;
 
@@ -51,7 +50,10 @@ public partial class App : Application
             _services.StartBrowserBridge();
             UiText.Configure(_services.Settings.UiLanguage);
             _captureCoordinator = new CaptureCoordinator(_services);
-            var openSettings = desktop.Args?.Contains("--settings", StringComparer.OrdinalIgnoreCase) == true;
+            var args = desktop.Args ?? [];
+            var updating = args.Any(arg => arg.StartsWith(DesktopUpdates.ActivationPrefix, StringComparison.Ordinal));
+            var recovery = args.Contains("--update-failed");
+            var openSettings = args.Contains("--settings", StringComparer.OrdinalIgnoreCase);
             _mainWindow = new MainWindow(_services, _captureCoordinator, OpenSettingsWindowAsync);
             _mainShell = (IMainWindowShell)_mainWindow;
             ((MainWindow)_mainWindow).ExitRequested = ExitAsync;
@@ -81,7 +83,7 @@ public partial class App : Application
             };
             _ = StartHotkeyAsync();
 
-            if (_services.Settings.StartMinimized && !openSettings)
+            if (_services.Settings.StartMinimized && !openSettings && !updating && !recovery)
             {
                 _mainWindow.Hide();
             }
@@ -104,7 +106,16 @@ public partial class App : Application
             if (SingleInstanceCoordinator.CommandFromArguments(desktop.Args ?? []) == "capture")
                 await _captureCoordinator.StartCaptureAsync(_mainShell);
 
-            if (_services.Settings.CheckForUpdates)
+            if (updating && DesktopUpdates.ForPublishedApp()?.ConfirmLaunch(args) != true)
+            {
+                await ExitAsync();
+                return;
+            }
+            if (recovery)
+                _mainShell.SetGlobalStatus(CaptureUiText.Pick("更新未能启动，已返回原版本。", "The update failed to start. The previous version was restored."), true);
+            else if (updating)
+                _mainShell.SetGlobalStatus(CaptureUiText.Pick("已完成更新。", "Update complete."), false);
+            else if (_services.Settings.CheckForUpdates)
             {
                 _ = CheckForUpdatesAsync(userInitiated: false);
             }
@@ -112,6 +123,11 @@ public partial class App : Application
         catch (Exception exception)
         {
             if (_isExiting) return;
+            if (desktop.Args?.Any(a => a.StartsWith(DesktopUpdates.ActivationPrefix, StringComparison.Ordinal)) == true)
+            {
+                await ExitAsync();
+                return;
+            }
             _mainWindow = new MainWindow();
             _mainShell = (IMainWindowShell)_mainWindow;
             ((MainWindow)_mainWindow).ExitRequested = ExitAsync;
@@ -247,7 +263,7 @@ public partial class App : Application
 
     private Task OpenSettingsWindowAsync() => OpenSettingsWindowAsync(false);
 
-    private Task OpenSettingsWindowAsync(bool runtimeStatus)
+    internal Task OpenSettingsWindowAsync(bool runtimeStatus, bool api = false)
     {
         if (_isExiting || _captureCoordinator?.IsCapturingScreen == true) return Task.CompletedTask;
         if (_services is null || _mainWindow is null) return Task.CompletedTask;
@@ -255,6 +271,7 @@ public partial class App : Application
         if (_settingsWindow is not null)
         {
             if (runtimeStatus && _settingsWindow is SettingsWindow current) current.SelectRuntimeStatus();
+            if (api && _settingsWindow is SettingsWindow editor) editor.SelectApiSettings();
             _settingsWindow.Show();
             _settingsWindow.WindowState = WindowState.Normal;
             _settingsWindow.Activate();
@@ -262,6 +279,7 @@ public partial class App : Application
         }
         var settingsWindow = new SettingsWindow(_services);
         if (runtimeStatus) settingsWindow.SelectRuntimeStatus();
+        if (api) settingsWindow.SelectApiSettings();
         _settingsWindow = settingsWindow;
         settingsWindow.Closed += (_, _) => _settingsWindow = null;
         settingsWindow.Show(_mainWindow);
@@ -275,6 +293,10 @@ public partial class App : Application
         _trayIcon = CreateTrayIcon();
     }
 
+    internal bool CanRestartForUpdate =>
+        !_isExiting && _services is { IsInitialSetupActive: false, IsRuntimeMaintenance: false }
+        && _captureCoordinator is { IsCapturingScreen: false, HasActiveOperation: false };
+
     private async Task CheckForUpdatesAsync(bool userInitiated)
     {
         if (_services is null)
@@ -284,30 +306,18 @@ public partial class App : Application
 
         try
         {
+            if (userInitiated)
+            {
+                await OpenSettingsWindowAsync();
+                if (_settingsWindow is SettingsWindow settings) await settings.OpenUpdatesAsync();
+                return;
+            }
             var update = await _services.UpdateService.CheckAsync();
             if (update.IsUpdateAvailable)
             {
-                _mainShell?.SetGlobalStatus(
-                    UiText.IsEnglish
-                        ? $"Screen Insight {update.LatestVersion} is available. Open Settings or use the tray menu to download it."
-                        : $"截屏释义 {update.LatestVersion} 已发布，可在设置或托盘菜单中打开下载页。",
-                    isError: false);
-                if (userInitiated)
-                {
-                    Process.Start(new ProcessStartInfo(update.ReleasePage.AbsoluteUri)
-                    {
-                        UseShellExecute = true
-                    });
-                }
-            }
-            else if (userInitiated)
-            {
-                ShowMainWindow();
-                _mainShell?.SetGlobalStatus(
-                    UiText.IsEnglish
-                        ? $"You are up to date ({update.CurrentVersion})."
-                        : $"当前已是最新版本（{update.CurrentVersion}）。",
-                    isError: false);
+                _mainShell?.SetGlobalStatus(CaptureUiText.Pick(
+                    $"截屏释义 {update.LatestVersion} 已发布，可在通用设置中更新。",
+                    $"Screen Insight {update.LatestVersion} is available in General settings."), false);
             }
         }
         catch (Exception) when (!userInitiated)

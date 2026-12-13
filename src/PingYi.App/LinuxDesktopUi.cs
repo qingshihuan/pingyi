@@ -20,7 +20,7 @@ internal static class LinuxDesktopUi
     {
         get
         {
-            var process = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "PingYi.App");
+            var process = DesktopUpdates.LauncherPath ?? Path.Combine(AppContext.BaseDirectory, "PingYi.App");
             var assembly = Path.GetFileNameWithoutExtension(process).Equals("dotnet", StringComparison.OrdinalIgnoreCase)
                 ? " " + Quote(typeof(App).Assembly.Location) : "";
             return Quote(process) + assembly + " --capture";

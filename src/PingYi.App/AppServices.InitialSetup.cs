@@ -23,23 +23,11 @@ public sealed partial class AppServices
     }
 
     /// <summary>Explicit user action only; success means both request types were verified.</summary>
-    public async Task<AppSettings> ConfigureLocalModelAutomaticallyAsync(bool allowMirrors, string mirrorPrefixes,
+    internal async Task<AppSettings> ConfigureLocalModelAsync(LocalSetupSelection selection,
         IProgress<ManagedModelProgress> progress, CancellationToken token)
     {
-        await ConfigureInitialModelAsync(ManagedMultimodalModels.Recommended, "auto", "auto", allowMirrors,
-            mirrorPrefixes, progress, token, automatic: true);
-        return Settings;
-    }
-
-    public Task ConfigureInitialModelAsync(ManagedMultimodalModel model, string backend,
-        IProgress<ManagedModelProgress> progress, CancellationToken token) =>
-        ConfigureInitialModelAsync(model, backend, Settings.ManagedRuntimeDevice, Settings.RuntimeAllowMirrors,
-            Settings.RuntimeMirrorPrefixes, progress, token);
-
-    public async Task ConfigureInitialModelAsync(ManagedMultimodalModel model, string backend, string device,
-        bool allowMirrors, string mirrorPrefixes, IProgress<ManagedModelProgress> progress, CancellationToken token,
-        bool automatic = false)
-    {
+        var (model, backend, device, allowMirrors, mirrorPrefixes) = selection;
+        var automatic = backend == "auto" && device == "auto";
         ObjectDisposedException.ThrowIf(IsShuttingDown, this);
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(token, _lifetime.Token);
         var cancellation = lifetime.Token;
@@ -47,12 +35,6 @@ public sealed partial class AppServices
         var previouslyActive = IsInitialSetupActive;
         IsInitialSetupActive = true;
         var before = Settings;
-        if (automatic)
-        {
-            model = ManagedMultimodalModels.TryGet(before.ManagedModelPackageId, out var existing)
-                ? existing : ManagedMultimodalModels.Recommended;
-            backend = device = "auto";
-        }
         var attemptedStart = false;
         var wasRunning = ManagedModels.HasRunningOwnedBackend;
         try
@@ -107,6 +89,7 @@ public sealed partial class AppServices
             }
             finally { _settingsTransitionGate.Release(); }
             progress.Report(new("ready", ManagedModels.CurrentRuntimeDescription, 0, 0));
+            return Settings;
         }
         catch (Exception failure)
         {

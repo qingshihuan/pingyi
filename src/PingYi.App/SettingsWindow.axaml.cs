@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using System.Diagnostics;
 using PingYi.Core;
 using PingYi.Infrastructure;
 
@@ -17,7 +16,6 @@ public partial class SettingsWindow : Window
     private bool _isLoadingSettings;
     private bool _settingsClosed;
     private CancellationTokenSource? _managedModelOperation;
-    private Uri? _latestReleasePage;
     private ModelConfiguration? _baselineConfiguration;
     internal ConfigurationCenterView ConfigurationCenter { get; } = new();
     private sealed record CurrentChoice(ModelSelection? Selection, string Label)
@@ -26,44 +24,63 @@ public partial class SettingsWindow : Window
     { public override string ToString() => Name; }
     internal string CurrentModelHintMessage => CurrentModelHint.Text ?? "";
 
-    public SettingsWindow()
+    public SettingsWindow() : this((AppServices?)null) { }
+
+    public SettingsWindow(AppServices? services)
     {
+        _services = services;
         InitializeComponent();
+        Opened += (_, _) => FitSettingsToScreen();
         UiText.Attach(this);
         ApiEditorHost.Content = ConfigurationCenter;
         InitializeLinuxHelp();
         InitializeRuntimeStatusPage();
         InitializeLanguageSelection();
-        LoadSettings(new AppSettings { UiLanguage = UiText.CurrentLanguage });
+        InitializeLocalSetup(services);
+        InitializeUpdates(services);
+        LoadSettings(services?.Settings ?? new AppSettings { UiLanguage = UiText.CurrentLanguage });
         SettingsTabs.SelectionChanged += (_, e) =>
         {
-            if (ReferenceEquals(e.Source, SettingsTabs) && CurrentModelSettingsTab.IsSelected)
-                TryRefreshCurrentModels();
+            if (!ReferenceEquals(e.Source, SettingsTabs)) return;
+            if (CurrentModelSettingsTab.IsSelected) TryRefreshCurrentModels();
+            UpdateLocalFooter();
         };
         UiText.LanguageChanged += OnLanguageChanged;
         Closed += (_, _) =>
         {
             _settingsClosed = true;
+            _updateRequest?.Cancel();
             UiText.LanguageChanged -= OnLanguageChanged;
+            RuntimeHardware.Cancel();
             ConfigurationCenter.Cancel(); _managedModelOperation?.Cancel();
             foreach (var button in _buttonFeedbackResetTokens.Keys.ToArray()) CancelButtonFeedbackReset(button);
         };
         RefreshWindowTitle(); RefreshSettingsLanguage();
-    }
-    public SettingsWindow(AppServices services) : this()
-    {
-        _services = services;
+        if (services is null) return;
         InitializeStatusUpdates(services);
-        ConfigureLocalAutomatically = services.ConfigureLocalModelAutomaticallyAsync;
+        ConfigureLocal = services.ConfigureLocalModelAsync;
         ResetCaptureApprovals = services.ResetRemoteCaptureApprovalsAsync;
         _persistLanguage = services.SaveUiLanguageAsync;
         ConfigurationCenter.Discover = services.DiscoverProfileModelsAsync;
         ConfigurationCenter.Verify = services.TestProfileModelAsync;
-        LoadSettings(services.Settings);
-        InitializeRuntimeHardware();
+
         if (services.ConfigurationCredentialWarning is { } warning) SetGlobalStatus(warning, true);
-        Opened += async (_, _) => { RefreshManagedModelStatus(); await RefreshRuntimeStatusAsync(); };
+        Opened += async (_, _) => { UpdateLocalFooter(); await RefreshRuntimeStatusAsync(); };
     }
+    private void FitSettingsToScreen()
+    {
+        if (WindowState != WindowState.Normal || Screens.ScreenFromWindow(this) is not { } screen) return;
+        var area = screen.WorkingArea;
+        var scale = screen.Scaling;
+        var width = Math.Clamp(Math.Floor(area.Width / scale) - 32, MinWidth, Width);
+        var height = Math.Clamp(Math.Floor(area.Height / scale) - 52, MinHeight, Height);
+        if (width == Width && height == Height) return;
+        Width = width;
+        Height = height;
+        Position = new PixelPoint(area.X + Math.Max(0, (area.Width - (int)(width * scale)) / 2),
+            area.Y + Math.Max(0, (area.Height - (int)((height + 40) * scale)) / 2));
+    }
+
     public void SetGlobalStatus(string message, bool isError)
     {
         GlobalStatusText.Text = UiText.T(message);
@@ -82,12 +99,7 @@ public partial class SettingsWindow : Window
             StartMinimizedCheckBox.IsChecked = settings.StartMinimized;
             CheckForUpdatesCheckBox.IsChecked = settings.CheckForUpdates;
             LoadTargetLanguageChoices(settings.TargetLanguage);
-            ManagedModelExpander.IsVisible = true;
-            ManagedModelCombo.ItemsSource = ManagedMultimodalModels.All;
-            ManagedModelCombo.SelectedItem = ManagedMultimodalModels.TryGet(settings.ManagedModelPackageId, out var model) ? model : ManagedMultimodalModels.Recommended;
-            ManagedRuntimeBackendCombo.ItemsSource = ManagedRuntimeBackends.All;
-            ManagedRuntimeBackendCombo.SelectedItem = ManagedRuntimeBackends.Get(settings.ManagedRuntimeBackend);
-            UpdateManagedModelDescription(); UpdateManagedRuntimeBackendDescription();
+            LoadLocalSelection(settings);
             RefreshCurrentModels(settings.ModelConfiguration?.CurrentModel);
             MigrationNoticeText.Text = settings.ModelConfiguration?.MigrationNotice;
         }
@@ -136,7 +148,7 @@ public partial class SettingsWindow : Window
     };
     private async void SaveButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (_services is null || _managedModelOperation is not null || _runtimeHardware?.IsBusy == true) return;
+        if (_services is null || _managedModelOperation is not null || RuntimeHardware.IsBusy || _preparingUpdate) return;
         BeginButtonOperation(SaveSettingsButton, CaptureUiText.Pick("正在保存…", "Saving…"));
         try
         {
@@ -180,32 +192,6 @@ public partial class SettingsWindow : Window
         }
     }
 
-    private async void CheckUpdatesNowButton_OnClick(object? sender, RoutedEventArgs e)
-    {
-        if (_services is null) return;
-        CheckUpdatesNowButton.IsEnabled = false;
-        OpenLatestReleaseButton.IsVisible = false;
-        UpdateStatusText.Text = UiText.T("正在检查…");
-        try
-        {
-            var update = await _services.UpdateService.CheckAsync();
-            _latestReleasePage = update.ReleasePage;
-            if (update.IsUpdateAvailable)
-            {
-                UpdateStatusText.Text = UiText.IsEnglish ? $"Version {update.LatestVersion} is available." : $"发现新版本 {update.LatestVersion}。";
-                OpenLatestReleaseButton.IsVisible = true;
-            }
-            else UpdateStatusText.Text = UiText.IsEnglish ? $"You are up to date ({update.CurrentVersion})." : $"当前已是最新版本（{update.CurrentVersion}）。";
-        }
-        catch (Exception exception) { UpdateStatusText.Text = UiText.Error(exception); }
-        finally { CheckUpdatesNowButton.IsEnabled = true; }
-    }
-
-    private void OpenLatestReleaseButton_OnClick(object? sender, RoutedEventArgs e)
-    {
-        if (_latestReleasePage is null) return;
-        Process.Start(new ProcessStartInfo(_latestReleasePage.AbsoluteUri) { UseShellExecute = true });
-    }
     private static void SetInlineStatus(TextBlock textBlock, string message, string brushKey)
     {
         textBlock.Text = UiText.T(message);

@@ -11,7 +11,15 @@ public partial class SettingsWindow
     private void InitializeRuntimeStatusPage()
     {
         RuntimeStatusPage.RefreshRequested += async (_, _) => await RefreshRuntimeStatusAsync(true);
-        RuntimeStatusPage.NavigateRequested += tab => SettingsTabs.SelectedIndex = tab;
+        RuntimeStatusPage.NavigateRequested += tab =>
+        {
+            SettingsTabs.SelectedIndex = tab;
+            if (tab == 2)
+            {
+                RuntimeStatusExpander.IsExpanded = false;
+                LocalScroll.ScrollToHome();
+            }
+        };
         SettingsTabs.SelectionChanged += async (_, _) =>
         {
             if (_runtimeStatusClosed || _services is null) return;
@@ -20,10 +28,12 @@ public partial class SettingsWindow
         Activated += async (_, _) => { if (LocalSettingsTab.IsSelected) await RefreshRuntimeStatusAsync(); };
         Closed += (_, _) => { _runtimeStatusClosed = true; _runtimeStatusUpdater?.Dispose(); };
     }
+    internal void SelectApiSettings() => SettingsTabs.SelectedItem = ApiSettingsTab;
     internal void SelectRuntimeStatus()
     {
         SettingsTabs.SelectedItem = LocalSettingsTab;
-        if (RuntimeStatusPage.Parent is Expander expander) expander.IsExpanded = true;
+        RuntimeStatusExpander.IsExpanded = true;
+        Dispatcher.UIThread.Post(() => RuntimeStatusExpander.BringIntoView(), DispatcherPriority.Loaded);
     }
     internal Task RefreshRuntimeStatusAsync(bool force = false) => _runtimeStatusUpdater?.RequestAsync(force) ?? Task.CompletedTask;
     internal void InitializeStatusUpdates(Func<AppSettings> settings,

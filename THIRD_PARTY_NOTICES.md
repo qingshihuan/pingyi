@@ -22,11 +22,13 @@ Automatic backend detection is the default selection and uses CPU as the fallbac
 
 One-click local setup in both the setup wizard and Local models reuses installed runtimes and configured models, downloading missing components only after the user starts setup. It uses the same pinned model hashes and official runtime digest checks. The source/version audit is documented in [runtime downloads](docs/RUNTIME_DOWNLOADS.md); these UI entry points do not replace the bundled runtime or add dependencies.
 
+Application updates use the GitHub Releases API and the existing .NET archive and SHA-256 libraries. Updated Complete packages carry their own license bundle. No third-party updater is embedded.
+
 ## User-downloaded models and services
 
-Optional [Qwen3.5 0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B), [2B](https://huggingface.co/Qwen/Qwen3.5-2B) and [9B](https://huggingface.co/Qwen/Qwen3.5-9B) models use Apache-2.0. The app downloads the selected Unsloth GGUF weights and matching vision projector separately. The 2B Q4 package remains the default for new installations.
+Optional [Qwen3.5 0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) and [2B](https://huggingface.co/Qwen/Qwen3.5-2B) Q4 models use Apache-2.0. The app downloads the selected Unsloth GGUF weights and matching vision projector separately. The 2B Q4 package remains the default for new installations.
 
-Model downloads use pinned ModelScope revisions, expected lengths and SHA-256 values from `ManagedMultimodalModels`. The UI presents each model's source, license and device guidance before downloading. Model weights and remote service credentials are not included in releases. Users should review the applicable model/service terms. Capability verification is not a quality, performance or legal-use guarantee.
+Model downloads use pinned ModelScope revisions, expected lengths and SHA-256 values from `ManagedMultimodalModels`. Local models → Model files and source lists the selected package and its license. Model weights and remote service credentials are not included in releases. Users should review the applicable model/service terms. Capability verification is not a quality, performance or legal-use guarantee.
 
 Built-in local deployment remains separate from API model management. The unified local/cloud API editor adds no bundled third-party runtime or new dependency; external services retain their own licenses and process ownership.
 

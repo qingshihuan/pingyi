@@ -44,6 +44,9 @@ if [[ "$edition" == "complete" ]]; then
   printf 'PingYi Complete\n' > "$publish_dir/pingyi-complete.edition"
 fi
 cp "$project_root/LICENSE" "$project_root/THIRD_PARTY_NOTICES.md" "$publish_dir/"
+# The in-app updater uses the tarball. Set modes on the shared tree before creating either package.
+chmod 0755 "$publish_dir/PingYi.App" "$publish_dir/llama-runtime/vulkan/llama-server" \
+  "$publish_dir/llama-runtime/cpu/llama-server"
 python3 "$project_root/scripts/collect-release-licenses.py" "$publish_dir"
 python3 "$project_root/scripts/audit-release-dependencies.py" --require-licenses "$publish_dir"
 
@@ -68,11 +71,6 @@ cp "$project_root/LICENSE" "$deb_root/usr/share/doc/$install_name/copyright"
 ln -s "/opt/$install_name/PingYi.App" "$deb_root/usr/bin/$install_name"
 sed -e "s/@VERSION@/$version/g" -e "s/@PACKAGE@/$package_name/g" \
   "$project_root/packaging/linux/control" > "$deb_root/DEBIAN/control"
-chmod 0755 "$deb_root/opt/$install_name/PingYi.App"
-if [[ "$edition" == "complete" ]]; then
-  chmod 0755 "$deb_root/opt/$install_name/llama-runtime/vulkan/llama-server" \
-    "$deb_root/opt/$install_name/llama-runtime/cpu/llama-server"
-fi
 
 dpkg-deb --root-owner-group --build "$deb_root" "$project_root/artifacts/$archive_prefix-$version-linux-x64.deb"
 echo "Release files are under $project_root/artifacts"

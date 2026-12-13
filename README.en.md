@@ -4,7 +4,7 @@
 
 A Windows / Ubuntu desktop tool for screenshot recognition, translation, image description and local QR decoding. **Recognition and translation share one current multimodal model.** Image description and prompt reconstruction use the same selection.
 
-[Download the latest Complete edition](https://github.com/qingshihuan/pingyi/releases/latest) · [v0.10.4 changes](CHANGELOG.md) · [Earlier upgrade guide](docs/releases/v0.10.0.md)
+[Download the latest Complete edition](https://github.com/qingshihuan/pingyi/releases/latest) · [v0.10.5 changes](CHANGELOG.md#0105--2026-12-13) · [Earlier upgrade guide](docs/releases/v0.10.0.md)
 
 Windows displays raw pixels first and encodes the selected region after selection. See the [capture performance report](docs/CAPTURE_PERFORMANCE.md) for three-monitor measurements, limitations and post-selection timing.
 
@@ -23,17 +23,22 @@ PaddleOCR, Baidu Cloud OCR, Google Cloud Vision, traditional OCR configuration a
 
 Settings has five sections: **Current model, API models, Local models, Hotkeys, General**. Local and cloud API profiles share one editor while retaining their IDs, capability evidence and credential references. Loading settings or fetching a model list does not select a model or start inference. App-owned setup verifies both capabilities before making the model current.
 
-The runtime backend defaults to **Automatic (default)**: use a compatible GPU when available and fall back to CPU when no GPU is usable or GPU startup fails. Saved backend and GPU selections are retained. **Reset to default: Automatic** resets both choices to automatic; choose **Install and switch** to apply it.
+Choose a model in the setup wizard or under **Local models**. **Download and use** retrieves missing components. Existing files can be verified or resumed. Recognition and translation tests must pass before switching. Cancelling keeps the previous configuration and preserves other form drafts.
 
-**Detect and configure automatically** appears on the setup wizard's first screen and at the top of Local models. It detects hardware, prepares a usable runtime, reuses or downloads the model, verifies recognition and translation, then saves it as the current model. It reuses the configured model or starts with the recommended Qwen3.5 2B Q4 (about 1.82 GiB). The wizard returns to the main window after verified setup, supports retry on failure, and keeps manual model/runtime selection in an expandable section. Setup can be cancelled and retains unsaved API, key and general-setting drafts. See [runtime download sources](docs/RUNTIME_DOWNLOADS.md) for online and bundled versions.
+**Runtime & device** defaults to automatic GPU selection with CPU fallback. Saved devices are preserved. **Reset to auto** clears both preferences before applying. **Advanced settings** contains runtime updates, switching, GPU refresh and download relays. See [runtime downloads](docs/RUNTIME_DOWNLOADS.md).
 
 | Use case | Local model | Initial download |
 | --- | --- | --- |
 | CPU or limited VRAM, short passages | Qwen3.5 0.8B Q4. Check fine print and numbers. | 0.69 GiB |
 | Everyday recognition and translation | Qwen3.5 2B Q4, the default for first-time setup | 1.82 GiB |
-| Larger inputs, more time and VRAM available | Qwen3.5 9B Q4, suggested for 12 GB VRAM or more | 6.15 GiB |
 
-Sizes include the vision projector. Memory usage depends on the context, selection and hardware. The existing 2B Q8 and Gemma 4 E2B options remain available. Settings reads file metadata, while setup and cold start verify file contents. A complete partial download can be recovered offline. The downloader retries an invalid range once.
+Sizes include the vision projector. Memory usage depends on the context, selection and hardware. Files from retired managed models stay on disk. Choose and verify a replacement if necessary. External API models are unaffected. Settings reads file metadata, while setup and cold start verify file contents. A complete partial download can be recovered offline. The downloader retries an invalid range once.
+
+### In-app updates
+
+In **General → Software updates** or the tray menu, check for updates and select **Download and restart**. After one manual upgrade from v0.10.4 or earlier, the app can download a full portable package from the [official stable release](https://github.com/qingshihuan/pingyi/releases/latest) and verify its size, SHA-256, version and runtime files. Startup checks are optional and fetch metadata only.
+
+Windows and Ubuntu x64 keep the original launcher. The new version runs from the user's `app-updates` folder and becomes active only after initialization. A failed download, verification or first launch leaves the prior version available. Models, settings and system package records are retained. For elevated processes or releases without a suitable package and checksum, use the release page.
 
 Manually configured loopback services that passed both capability tests can use the selected model when discovery returns 404 or 405. Other failures still stop the request. The hidden model count includes local and cloud API profiles.
 

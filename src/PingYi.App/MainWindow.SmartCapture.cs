@@ -95,7 +95,11 @@ public partial class MainWindow
         try { choice = await setup.ShowDialog<InitialSetupChoice>(this); }
         finally { _services.IsInitialSetupActive = false; _firstRunSetup = null; }
         LoadSettings();
-        if (choice == InitialSetupChoice.ConfigureExisting) await OpenSettingsWindowAsync();
+        if (choice == InitialSetupChoice.ConfigureExisting)
+        {
+            if (Avalonia.Application.Current is App app) await app.OpenSettingsWindowAsync(false, api: true);
+            else await OpenSettingsWindowAsync();
+        }
         await RefreshDashboardAsync(force: true);
     }
 }

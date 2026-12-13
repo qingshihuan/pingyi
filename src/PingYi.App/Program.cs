@@ -1,4 +1,5 @@
 using Avalonia;
+using PingYi.Infrastructure;
 using System;
 using System.Diagnostics;
 using System.Runtime.ExceptionServices;
@@ -7,9 +8,15 @@ namespace PingYi.App;
 
 class Program
 {
+    internal static string? PreparedUpdate { get; set; }
+
     [STAThread]
     public static void Main(string[] args)
     {
+        var updates = DesktopUpdates.ForPublishedApp();
+        if (updates is not null && !args.Contains("--update-failed") &&
+            !args.Any(a => a.StartsWith(DesktopUpdates.ActivationPrefix, StringComparison.Ordinal)) &&
+            updates.TryForward(args)) return;
         // The isolated CI desktop has no user input. Emit method names only, never
         // exception messages, paths, screenshots, credentials or request bodies.
         EventHandler<FirstChanceExceptionEventArgs>? diagnostic = null;
@@ -49,6 +56,7 @@ class Program
             App.SingleInstance = null;
             if (diagnostic is not null) AppDomain.CurrentDomain.FirstChanceException -= diagnostic;
         }
+        if (PreparedUpdate is { } id) updates?.Restart(id);
     }
 
     // Avalonia configuration, also used by the visual designer.

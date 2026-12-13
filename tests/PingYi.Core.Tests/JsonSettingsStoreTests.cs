@@ -10,6 +10,49 @@ public sealed class JsonSettingsStoreTests : IDisposable
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "PingYi-settings-" + Guid.NewGuid().ToString("N"));
     private string SettingsFile => Path.Combine(_directory, "settings.json");
 
+    [Theory]
+    [InlineData("qwen35-2b-q8")]
+    [InlineData("qwen35-9b-q4")]
+    [InlineData("gemma4-e2b-q4")]
+    public async Task Retired_local_models_do_not_prevent_startup_or_replace_the_current_model(string id)
+    {
+        Directory.CreateDirectory(_directory);
+        var original = $$"""
+            {"schemaVersion":16,"managedRuntimeEnabled":true,"managedRuntimeBackend":"vulkan",
+             "managedModelPackageId":"{{id}}","modelConfiguration":{
+               "verifiedManagedModelId":"{{id}}","currentModel":{"serviceId":"$managed","modelId":"{{id}}"},
+               "pendingModel":{"serviceId":"$managed","modelId":"{{id}}"}
+             }
+            }
+            """;
+        await File.WriteAllTextAsync(SettingsFile, original);
+        var settings = await new JsonSettingsStore(SettingsFile).LoadAsync();
+        Assert.False(settings.ManagedRuntimeEnabled);
+        Assert.Empty(settings.ManagedModelPackageId);
+        Assert.Equal("vulkan", settings.ManagedRuntimeBackend);
+        Assert.Null(settings.ModelConfiguration!.CurrentModel);
+        Assert.Null(settings.ModelConfiguration.PendingModel);
+        Assert.Empty(settings.ModelConfiguration.VerifiedManagedModelId);
+        Assert.NotEmpty(settings.ModelConfiguration.MigrationNotice);
+        Assert.Equal(original, await File.ReadAllTextAsync(SettingsFile));
+    }
+
+    [Fact]
+    public void Retiring_local_weights_does_not_touch_a_matching_external_model()
+    {
+        const string id = "qwen35-9b-q4";
+        var configuration = new ModelConfiguration
+        {
+            VerifiedManagedModelId = id,
+            LocalServices = [new() { Id = "my-server", Name = "Local", Endpoint = "http://localhost:1234/v1",
+                DefaultModel = id, Models = [new(id, true, true)] }],
+            CurrentModel = new("my-server", id)
+        };
+        var migrated = ConfigurationMigration.Upgrade(new() { ModelConfiguration = configuration }).Normalize();
+        migrated.ModelConfiguration!.Validate();
+        Assert.Equal(configuration with { VerifiedManagedModelId = "" }, migrated.ModelConfiguration);
+    }
+
     [Fact]
     public async Task MissingSettings_ReturnDefaultsWithoutCreatingFiles()
     {

@@ -21,7 +21,7 @@ public sealed class RuntimeManagementUiTests
         panel.SetManagementActions((backend, device, relay, prefix, progress, token) =>
         { Assert.Equal("rocm", backend); switches++; return Task.CompletedTask; },
             (backend, token) => { Assert.Equal("vulkan", backend); removed++; return Task.FromResult(new RuntimeRemovalResult(true, false)); }, _ => true);
-        var window = new Window { Content = new StackPanel { Children = { backends, panel } } };
+        var window = new Window { Content = new StackPanel { Children = { panel } } };
         try
         {
             window.Show();

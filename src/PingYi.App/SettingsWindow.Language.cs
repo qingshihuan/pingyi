@@ -74,7 +74,7 @@ public partial class SettingsWindow
         ConfigurationCenter.RefreshLanguage();
         var selected = (TargetLanguageCombo.SelectedItem as LanguageChoice)?.Code ?? LanguageCatalog.AutoOpposite;
         LoadTargetLanguageChoices(selected);
-        UpdateManagedModelDescription(); UpdateManagedRuntimeBackendDescription();
+        RuntimeHardware.RefreshLanguage();
     }
     private void RefreshSettingsLanguage()
     {
@@ -83,6 +83,7 @@ public partial class SettingsWindow
         LocalSettingsTab.Header = CaptureUiText.Pick("本地模型管理", "Local models");
         HotkeySettingsTab.Header = CaptureUiText.Pick("快捷键", "Hotkeys");
         GeneralSettingsTab.Header = CaptureUiText.Pick("通用设置", "General");
+        StartMinimizedCheckBox.Content = CaptureUiText.Pick("启动时最小化", "Start minimized");
         ResetCaptureApprovalsButton.Content = CaptureUiText.Pick("恢复远程发送确认", "Reset remote transfer prompts");
         CaptureApprovalsHint.Text = CaptureUiText.Pick("清除“同意并不再提示”的记录。下次向 API 发送截图或识别文字前会重新询问，立即生效。",
             "Clear remembered approvals. The next API transfer of a screenshot or recognized text will ask again. Takes effect immediately.");
@@ -91,15 +92,8 @@ public partial class SettingsWindow
         TargetLanguageLabel.Text = CaptureUiText.Pick("翻译目标语言", "Translation target language");
         ApiModelHint.Text = CaptureUiText.Pick("统一管理本地和云端 API 模型，包括 Ollama、LM Studio 与兼容接口。这里连接已有服务；模型下载、推理后端和显卡设置在“本地模型管理”中。",
             "Manage local and cloud API models together, including Ollama, LM Studio and compatible endpoints. Connect existing services here; app-owned downloads, runtimes and GPUs are under Local models.");
-        LocalModelHint.Text = CaptureUiText.Pick("软件基础功能：下载并运行本机多模态模型，管理推理后端与显卡，无需云端 API。本地 API 服务调用请在“API 模型管理”中配置。",
-            "Built-in functionality: download and run a local multimodal model and manage its runtime and GPU, without a cloud API. Configure existing local API services under API models.");
-        AutomaticLocalSetupButton.Content = CaptureUiText.Pick("一键检测并自动配置", "Detect and configure automatically");
-        AutomaticLocalSetupCancelButton.Content = CaptureUiText.Pick("取消", "Cancel");
-        AutomaticLocalSetupHint.Text = CaptureUiText.Pick(
-            "优先复用已配置模型，首次使用推荐 2B Q4（约 1.82 GiB）。自动检测显卡，必要时使用 CPU。纯 CPU 或小显存可在下方手动选 0.8B（约 0.69 GiB）。通过识字和翻译测试后才保存。",
-            "Setup reuses your model or starts with 2B Q4 (1.82 GiB). It detects GPUs and can fall back to CPU. For CPU or low VRAM, choose 0.8B (0.69 GiB) below. Setup saves only after OCR and translation tests pass.");
-        Avalonia.Automation.AutomationProperties.SetName(AutomaticLocalSetupButton, AutomaticLocalSetupButton.Content.ToString());
-        Avalonia.Automation.AutomationProperties.SetName(AutomaticLocalSetupCancelButton, AutomaticLocalSetupCancelButton.Content.ToString());
+        RefreshLocalLabels();
+        RefreshUpdateLabels();
         UiLanguageLabel.Text = CaptureUiText.Pick("界面语言", "Interface language");
         Avalonia.Automation.AutomationProperties.SetName(SaveSettingsButton, CaptureUiText.Pick("保存并应用", "Save and apply"));
         SaveSettingsButton.Content = CaptureUiText.Pick("保存并应用", "Save and apply");

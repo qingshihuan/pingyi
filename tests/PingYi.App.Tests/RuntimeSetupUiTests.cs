@@ -20,7 +20,7 @@ public sealed class RuntimeSetupUiTests
         var chosen = RuntimeDeviceChoice.Encode(devices[1], devices);
         var backend = new ComboBox { ItemsSource = ManagedRuntimeBackends.All, SelectedItem = ManagedRuntimeBackends.Cuda13 };
         var panel = new RuntimeSetupPanel(null, backend, new AppSettings { ManagedRuntimeDevice = chosen });
-        var window = new Window { Width = 750, Height = 640, Content = new ScrollViewer { Content = new StackPanel { Margin = new Thickness(24), Spacing = 12, Children = { backend, panel } } } };
+        var window = new Window { Width = 750, Height = 640, Content = new ScrollViewer { Content = new StackPanel { Margin = new Thickness(24), Spacing = 12, Children = { panel } } } };
         try
         {
             window.Show(); panel.SetDeviceChoices(devices, "cuda13");

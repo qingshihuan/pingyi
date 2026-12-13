@@ -16,7 +16,7 @@ class WorkspaceStructureTests(unittest.TestCase):
         self.home = ET.parse(APP / 'MainWindow.axaml').getroot()
 
     def test_settings_retains_backing_code_controls(self):
-        expected = '''CurrentModelCombo ApiEditorHost ManagedModelCombo ManagedRuntimeBackendCombo HotkeyBox UiLanguageCombo SaveSettingsButton GlobalStatusText RuntimeStatusPage'''.split()
+        expected = '''CurrentModelCombo ApiEditorHost LocalModels RuntimeHost LocalFooter AutomaticLocalSetupButton HotkeyBox UiLanguageCombo SaveSettingsButton GlobalStatusText RuntimeStatusPage'''.split()
         actual = {n.get(NAME) for n in self.settings.iter()}
         self.assertEqual(set(expected) - actual, set())
 
@@ -48,7 +48,7 @@ class WorkspaceStructureTests(unittest.TestCase):
             self.assertIsNone(tab.find('.//a:DataTemplate', NS))
 
     def test_save_and_live_feedback_do_not_scroll(self):
-        for root, names in ((self.settings, {'SaveSettingsButton', 'GlobalStatusText'}),
+        for root, names in ((self.settings, {'SaveSettingsButton', 'GlobalStatusText', 'AutomaticLocalSetupButton', 'AutomaticLocalSetupStatus'}),
                             (self.home, {'LiveStatusDetailText'})):
             for scroll in root.findall('.//a:ScrollViewer', NS):
                 self.assertFalse(names & {n.get(NAME) for n in scroll.iter()})
@@ -61,7 +61,7 @@ class WorkspaceStructureTests(unittest.TestCase):
             self.assertFalse(used - defined)
 
     def test_existing_handlers_remain_connected(self):
-        expected = '''RefreshCurrentModels_OnClick ManagedModelCombo_OnSelectionChanged ManagedRuntimeBackendCombo_OnSelectionChanged ManagedModelStartButton_OnClick ManagedModelInstallButton_OnClick CheckUpdatesNowButton_OnClick SaveButton_OnClick'''.split()
+        expected = '''RefreshCurrentModels_OnClick AutomaticLocalSetup_OnClick ManagedModelCancelButton_OnClick ManagedModelSourceButton_OnClick ManagedModelFolderButton_OnClick CheckUpdatesNowButton_OnClick SaveButton_OnClick'''.split()
         used = {n.get(a) for n in self.settings.iter() for a in ('Click', 'SelectionChanged')}
         self.assertTrue(set(expected) <= used)
 

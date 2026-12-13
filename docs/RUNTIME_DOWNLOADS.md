@@ -1,6 +1,6 @@
 # 本地推理后端与下载来源
 
-更新于 2026-12-13。截屏释义 v0.10.4 使用 [llama.cpp v1.1.1](https://github.com/ggml-org/llama.cpp/releases/tag/v1.1.1) 发布说明指向的 [b12977 二进制构建](https://github.com/ggml-org/llama.cpp/releases/tag/b12977)。
+更新于 2026-12-13。截屏释义 v0.10.5 继续使用 [llama.cpp v1.1.1](https://github.com/ggml-org/llama.cpp/releases/tag/v1.1.1) 发布说明指向的 [b12977 二进制构建](https://github.com/ggml-org/llama.cpp/releases/tag/b12977)。
 
 ## 可以离线使用哪些组件
 
@@ -18,7 +18,7 @@ CUDA 同时校验匹配平台和小版本的 `cudart` 依赖。显卡是否可�
 
 ## 如何更新
 
-在“设置 → 本地模型管理”选择目标后端，点击“下载安装／更新后端”。自动模式优先更新已选设备对应的可用后端。程序查询[官方稳定版本](https://api.github.com/repos/ggml-org/llama.cpp/releases/latest)和对应构建，查询失败时明确显示正在使用内置清单。备用下载源只负责传输，校验值来自官方发布记录或固定清单。新包解压后须通过启动检查，GPU 包还要检测到硬件设备。应用模型后会验证识字和翻译能力。
+在“设置 → 本地模型管理”选择目标后端，展开“高级设置”，点击“下载或更新后端”。自动模式优先更新已选设备对应的可用后端。程序查询[官方稳定版本](https://api.github.com/repos/ggml-org/llama.cpp/releases/latest)和对应构建，查询失败时明确显示正在使用内置清单。备用下载源只负责传输，校验值来自官方发布记录或固定清单。新包解压后须通过启动检查，GPU 包还要检测到硬件设备。应用模型后会验证识字和翻译能力。
 
 一键配置优先复用已有模型和可用后端。升级应用会刷新内置组件，已单独安装的后端仍优先使用。显式选择 CPU 时不会启动 GPU 后端。选择“自动”且没有指定设备时，GPU 无法通过验证可改用 CPU。
 

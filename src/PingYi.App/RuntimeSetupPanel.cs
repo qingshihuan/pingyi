@@ -13,7 +13,13 @@ internal sealed partial class RuntimeSetupPanel : StackPanel
 {
     private readonly RuntimeManager? _manager;
     private readonly ComboBox _backend;
-    private readonly Func<string> _running;
+    private readonly StackPanel _deviceRow = new() { Spacing = 6 };
+    private readonly TextBlock _runtimeInfo = new() { Classes = { "workspace-help" } };
+    private readonly List<Action> _labels = [];
+    private bool _applying;
+    private IReadOnlyList<RuntimeDevice> _devices = [];
+    private string? _detectedBackend;
+    internal Expander Advanced { get; } = new() { Classes = { "setup-options" }, Name = "AdvancedRuntimeOptions" };
     private readonly TextBlock _inventory = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
     internal ComboBox Devices { get; } = new() { Name = "ExecutionGpuCombo", HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -25,171 +31,243 @@ internal sealed partial class RuntimeSetupPanel : StackPanel
     private readonly ProgressBar _progress = new() { Height = 4, IsVisible = false };
     private CancellationTokenSource? _work;
     private bool _parentBusy, _closed;
-    private long _scanVersion;
+    private bool _hasScanned;
     private string _selection;
     public string SelectedDevice => (Devices.SelectedItem as RuntimeDeviceChoice)?.Value ?? _selection;
     public bool AllowMirrors => _mirrors.IsChecked == true;
     public string MirrorPrefixes => _customMirrors.Text?.Trim() ?? "";
 
-    public RuntimeSetupPanel(RuntimeManager? manager, ComboBox backend, AppSettings settings, Func<string>? running = null, AppServices? services = null)
+    public RuntimeSetupPanel(RuntimeManager? manager, ComboBox backend, AppSettings settings, AppServices? services = null, bool firstRun = false)
     {
-        _manager = manager; _backend = backend; _running = running ?? (() => "");
-        _selection = settings.ManagedRuntimeDevice;
-        Spacing = 8;
-        DetectButton.Content = Pick("检测／刷新显卡", "Detect / refresh GPUs");
-        InstallButton.Content = Pick("下载安装／更新后端", "Install / update runtime");
-        _cancel.Content = Pick("取消", "Cancel"); _cancel.IsVisible = false;
-        _mirrors.Content = Pick("GitHub 超时时允许使用第三方备用源", "Allow third-party relays when GitHub times out");
+        _manager = manager;
+        _backend = backend;
+        _selection = SelectedBackend == "cpu" ? "auto" : settings.ManagedRuntimeDevice;
+        Spacing = 10;
+        AutomationProperties.SetAutomationId(_backend, "ManagedRuntimeBackendCombo");
+        _backend.Classes.Add("workspace-field");
+        Devices.Classes.Add("workspace-field");
+        Devices.ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<RuntimeDeviceChoice>((d, _) =>
+            new TextBlock { Text = d?.Label, TextTrimming = TextTrimming.CharacterEllipsis });
         _mirrors.IsChecked = settings.RuntimeAllowMirrors;
         _customMirrors.Text = settings.RuntimeMirrorPrefixes;
-        foreach (var button in new[] { DetectButton, InstallButton, _cancel }) button.Classes.Add("secondary");
-        foreach (var control in new Control[] { Devices, DetectButton, InstallButton })
-        {
-            AutomationProperties.SetAutomationId(control, control.Name);
-            AutomationProperties.SetName(control, control.Name);
-        }
-        _inventory.Classes.Add("workspace-help"); _status.Classes.Add("workspace-help");
+        _inventory.Classes.Add("workspace-help");
+        _status.Classes.Add("workspace-help");
         AutomationProperties.SetLiveSetting(_status, AutomationLiveSetting.Polite);
-        _inventory.Text = Pick("尚未检测显卡。检测只读取本机设备，不访问网络。", "GPUs have not been detected. Detection is local and offline.");
         InitializeManagement(services);
-        SetDeviceChoices([], null);
-        Children.Add(new TextBlock { Text = Pick("显卡与运行后端", "GPU and inference runtime"), FontWeight = FontWeight.SemiBold });
-        Children.Add(_inventory);
+
+        void Label(Button button, string zh, string en, string style = "secondary")
+        {
+            button.Classes.Add(style);
+            button.Classes.Add("small-action");
+            AutomationProperties.SetAutomationId(button, button.Name);
+            _labels.Add(() =>
+            {
+                button.Content = Pick(zh, en);
+                AutomationProperties.SetName(button, button.Content.ToString());
+            });
+        }
+        Label(DetectButton, "刷新设备", "Refresh");
+        Label(InstallButton, "下载或更新后端", "Install / update");
+        Label(SwitchButton, "仅切换后端", "Switch runtime only");
+        Label(UninstallButton, "卸载下载版", "Uninstall download", "danger-ghost");
+        Label(DefaultButton, "恢复自动", "Reset to auto", "ghost");
+        Label(_cancel, "取消", "Cancel");
+        var backendLabel = new TextBlock { Classes = { "workspace-section" }, VerticalAlignment = VerticalAlignment.Center };
+        var deviceLabel = new TextBlock { Classes = { "workspace-label" } };
+        var info = new TextBlock { Classes = { "workspace-help" } };
+        var relays = new TextBlock { Classes = { "workspace-help" } };
+        var mirrorLabel = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        _mirrors.Content = mirrorLabel;
+        _mirrors.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        _mirrors.IsCheckedChanged += (_, _) => _customMirrors.IsVisible = relays.IsVisible = AllowMirrors;
+        _customMirrors.IsVisible = relays.IsVisible = AllowMirrors;
+        _labels.Add(() =>
+        {
+            backendLabel.Text = Pick("运行后端", "Runtime");
+            deviceLabel.Text = Pick("执行显卡", "GPU");
+            AutomationProperties.SetName(_backend, backendLabel.Text);
+            AutomationProperties.SetName(Devices, deviceLabel.Text);
+            AutomationProperties.SetAutomationId(Devices, Devices.Name);
+            Advanced.Header = Pick("高级设置", "Advanced settings");
+            mirrorLabel.Text = Pick("GitHub 超时时允许备用下载源", "Allow download relays if GitHub times out");
+            relays.Text = Pick("默认使用 ghfast.top、ghproxy.net。可填写其他 HTTPS 前缀，每行一个。只传输公开后端包，按官方 SHA-256 校验。", "Defaults to ghfast.top and ghproxy.net. Optional HTTPS prefixes, one per line. Only public packages are transferred and checked against official SHA-256.");
+            AutomationProperties.SetName(_customMirrors, Pick("备用下载源", "Download relays"));
+            info.Text = Pick("更新只下载运行包。CUDA 和 ROCm 需兼容驱动。", "Updates download runtime files only. CUDA and ROCm need compatible drivers.")
+                + (firstRun ? "" : Pick(" 切换后端会保留当前模型。", " Switching the runtime keeps the configured model."));
+        });
+        var heading = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { backendLabel, DefaultButton } };
+        Grid.SetColumn(DefaultButton, 1);
+        Children.Add(heading);
+        _deviceRow.Children.Add(deviceLabel);
+        _deviceRow.Children.Add(Devices);
+        Children.Add(new Border
+        {
+            Classes = { "preference-group" }, Padding = new Thickness(14, 12),
+            Child = new StackPanel { Spacing = 8, Children = { _backend, _deviceRow, _runtimeInfo } }
+        });
+        var tools = new WrapPanel();
+        foreach (var button in new[] { DetectButton, InstallButton, SwitchButton, UninstallButton })
+        {
+            button.Margin = new Thickness(0, 0, 6, 6);
+            tools.Children.Add(button);
+        }
+        SwitchButton.IsVisible = UninstallButton.IsVisible = !firstRun;
+        Advanced.Content = new StackPanel { Spacing = 9, Margin = new Thickness(0, 8, 0, 0),
+            Children = { tools, info, _mirrors, relays, _customMirrors, _inventory } };
+        Children.Add(Advanced);
+        var activity = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 10, Children = { _progress, _cancel } };
+        Grid.SetColumn(_cancel, 1);
+        _progress.VerticalAlignment = VerticalAlignment.Center;
+        _cancel.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty) activity.IsVisible = _cancel.IsVisible; };
+        activity.IsVisible = false;
+        Children.Add(activity);
+        Children.Add(_status);
         Children.Add(ManagementStatus);
-        Children.Add(new TextBlock { Text = Pick("执行显卡（所选后端的实际设备）", "Execution GPU (actual backend devices)") });
-        Children.Add(Devices);
-        Children.Add(new WrapPanel { Children = { DetectButton, SwitchButton, InstallButton, UninstallButton, DefaultButton, _cancel } });
-        Children.Add(_mirrors);
-        Children.Add(new Expander { Header = Pick("自定义备用下载源（HTTPS 前缀，每行一个）", "Custom download relays (HTTPS prefixes, one per line)"), Content = _customMirrors });
-        Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12,
-            Text = Pick("仅点击下载时联网。备用源：ghfast.top、ghproxy.net；仅下载公开运行包，仍以官方 SHA-256 校验。CUDA／ROCm 需要兼容驱动，遵循其许可；不会自动安装系统驱动。旧后端保留，截图和凭据不发送给下载源。",
-                        "Only Install accesses the network. Optional relays: ghfast.top and ghproxy.net; public runtime packages are checked against official SHA-256. CUDA/ROCm require compatible drivers and their license terms apply. System drivers are not installed; previous runtimes are retained. No captures or credentials are sent to download sources.") });
-        Children.Add(_progress); Children.Add(_status);
+        foreach (var text in new[] { ManagementStatus, _status, _inventory })
+        {
+            text.IsVisible = false;
+            text.PropertyChanged += (_, e) => { if (e.Property == TextBlock.TextProperty) text.IsVisible = !string.IsNullOrEmpty(text.Text); };
+        }
         DetectButton.Click += async (_, _) => await RefreshAsync();
         InstallButton.Click += async (_, _) => await InstallAsync();
         _cancel.Click += (_, _) => _work?.Cancel();
         _backend.SelectionChanged += BackendChanged;
-        Devices.SelectionChanged += (_, _) => { if (Devices.SelectedItem is RuntimeDeviceChoice choice) _selection = choice.Value; };
+        Devices.SelectionChanged += (_, _) =>
+        {
+            if (Devices.SelectedItem is not RuntimeDeviceChoice choice || _selection == choice.Value) return;
+            _selection = choice.Value;
+            RefreshInfo();
+            SelectionChanged?.Invoke();
+        };
+        RefreshLanguage();
+        SetControls();
     }
+
+    internal event Action? SelectionChanged;
+    internal LocalSetupSelection Selection(ManagedMultimodalModel model) =>
+        new(model, SelectedBackend, SelectedBackend == "cpu" ? "auto" : SelectedDevice, AllowMirrors, MirrorPrefixes);
+
     private static string Pick(string zh, string en) => UiText.IsEnglish ? en : zh;
+    internal void RefreshLanguage()
+    {
+        foreach (var label in _labels) label();
+        _backend.ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<ManagedRuntimeBackend>((b, _) =>
+            new TextBlock { Text = b?.LocalizedDisplayName, TextTrimming = TextTrimming.CharacterEllipsis });
+        SetDeviceChoices(_devices, _detectedBackend);
+    }
+
     private async void BackendChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (_closed || _parentBusy || _work is not null) return;
+        if (_closed || _parentBusy || _work is not null || _applying) return;
         _selection = "auto"; _removalConfirmation = null;
+        _hasScanned = false;
+        _status.Text = ManagementStatus.Text = "";
         SetDeviceChoices([], null);
         SetControls();
+        SelectionChanged?.Invoke();
         await RefreshAsync();
     }
     public void SetParentBusy(bool busy) { _parentBusy = busy; SetControls(); }
     internal void ApplySettings(AppSettings settings)
     {
-        _selection = settings.ManagedRuntimeDevice;
-        _mirrors.IsChecked = settings.RuntimeAllowMirrors;
-        _customMirrors.Text = settings.RuntimeMirrorPrefixes;
-        SetDeviceChoices([], null);
+        _applying = true;
+        try
+        {
+            _backend.SelectedItem = ManagedRuntimeBackends.Get(settings.ManagedRuntimeBackend);
+            _selection = SelectedBackend == "cpu" ? "auto" : settings.ManagedRuntimeDevice;
+            _mirrors.IsChecked = settings.RuntimeAllowMirrors;
+            _customMirrors.Text = settings.RuntimeMirrorPrefixes;
+            _hasScanned = false;
+            SetDeviceChoices([], null);
+            SetControls();
+        }
+        finally { _applying = false; }
     }
     private void SetControls()
     {
         var ready = !_closed && !_parentBusy && _work is null;
         DetectButton.IsEnabled = InstallButton.IsEnabled = Devices.IsEnabled = _mirrors.IsEnabled = _customMirrors.IsEnabled = ready;
+        _backend.IsEnabled = ready;
         SetManagementControls(ready);
-        _cancel.IsVisible = _work is not null;
-        _progress.IsVisible = _work is not null;
+        _cancel.IsVisible = _progress.IsVisible = _work is not null;
     }
+    internal Task EnsureDetectedAsync() => _hasScanned ? Task.CompletedTask : RefreshAsync();
+
     public async Task RefreshAsync()
     {
         if (_manager is null || _work is not null || _closed || _parentBusy) return;
-        var version = ++_scanVersion;
-        _work = new CancellationTokenSource();
-        SetControls();
-        var backendEnabled = _backend.IsEnabled;
-        _backend.IsEnabled = false;
-        try { await RefreshCoreAsync(_work.Token); }
-        catch (OperationCanceledException) { if (!_closed) _status.Text = Pick("检测已取消。", "Detection cancelled."); }
-        catch (Exception error) { if (!_closed) { SetDeviceChoices([], null); ManagementStatus.Text = _status.Text = Pick("设备检测未完成：", "Device detection did not complete: ") + UiText.Error(error); } }
-        finally { _work.Dispose(); _work = null; _backend.IsEnabled = backendEnabled; if (version == _scanVersion) SetControls(); }
+        await RunManagementAsync(RefreshCoreAsync);
     }
+
     private async Task RefreshCoreAsync(CancellationToken token)
     {
         if (_manager is null) return;
-        var hardware = await _manager.DetectAsync(true, token);
-        _inventory.Text = hardware.Count == 0 ? Pick("未能识别显卡；仍可手动选择 Vulkan 或 CPU。", "No GPU identified; Vulkan and CPU remain selectable.")
-            : string.Join('\n', hardware.Select((gpu, i) => $"{i + 1}. {gpu}"));
-        var backend = (_backend.SelectedItem as ManagedRuntimeBackend)?.Id ?? ManagedRuntimeBackends.Default.Id;
-        var runtime = await _manager.RecommendedInstalledAsync(backend, _selection, token);
-        if (runtime is null)
+        if (SelectedBackend == "cpu")
         {
-            SetDeviceChoices([], null);
-            ManagementStatus.Text = _status.Text = Pick("该后端尚未安装。点击下载安装后可选择其实际设备；不会把系统显卡序号直接用作运行时序号。", "This backend is not installed. Install it to select its actual devices; OS display indices are not runtime indices.");
+            _inventory.Text = "";
+            _hasScanned = true;
+            SetDeviceChoices([], _manager.Find("cpu")?.Backend);
             return;
         }
-        var devices = runtime.Backend == "cpu" ? [] : await GpuInventory.ListDevicesAsync(runtime.Executable, runtime.Backend, token);
-        SetDeviceChoices(devices, runtime.Backend);
-        ManagementStatus.Text = runtime.Backend != "cpu" && !devices.Any(d => d.IsHardwareGpu)
-            ? Pick("后端已安装，但没有可用显卡。请检查依赖和驱动，或返回 Vulkan；没有把自动选项当作可运行证明。", "Installed, but no usable GPU. Check dependencies/drivers or return to Vulkan; the Auto choice is not proof of GPU support.")
-            : Pick("已保存：", "Saved: ") + ManagedRuntimeBackends.Get(_currentSettings?.Invoke().ManagedRuntimeBackend).LocalizedDisplayName + $" · {runtime.Backend} · {runtime.Tag} · " + Pick("仅选择不会切换；请点击安装并切换。内置 Vulkan／CPU 不卸载，模型保留。", "Selection alone does not switch; click Install and switch. Bundled Vulkan/CPU and model weights are retained.");
-        _status.Text = $"{runtime.Backend} · {runtime.Tag}\n" + _running() + "\n" +
-            Pick("显卡选择需保存并应用。检测到设备清单变化时要求重新选择。", "Save and apply the GPU choice. Detected inventory changes require re-selection.");
+        var hardware = await _manager.DetectAsync(true, token);
+        _inventory.Text = string.Join('\n', hardware.Select(gpu => gpu.ToString()));
+        var runtime = await _manager.RecommendedInstalledAsync(SelectedBackend, _selection, token);
+        var devices = runtime is null || runtime.Backend == "cpu" ? [] : await GpuInventory.ListDevicesAsync(runtime.Executable, runtime.Backend, token);
+        token.ThrowIfCancellationRequested();
+        _hasScanned = true;
+        SetDeviceChoices(devices, runtime?.Backend);
     }
+    private void RefreshInfo()
+    {
+        var cpu = SelectedBackend == "cpu";
+        var unavailable = !cpu && _selection != "auto"
+            && !_devices.Any(d => d.IsHardwareGpu && RuntimeDeviceChoice.Encode(d, _devices) == _selection);
+        _deviceRow.IsVisible = !cpu && (_selection != "auto" || _devices.Any(d => d.IsHardwareGpu));
+        DefaultButton.IsVisible = SelectedBackend != "auto" || _selection != "auto";
+        _runtimeInfo.Text = unavailable
+            ? Pick("请刷新设备，重新选择已保存的显卡。", "Refresh devices and reselect the saved GPU.")
+            : _hasScanned && _detectedBackend is null
+                ? Pick("应用时将下载所需后端。", "The required runtime will be downloaded on apply.")
+            : _hasScanned && _detectedBackend != "cpu" && !_devices.Any(d => d.IsHardwareGpu)
+                ? Pick("未找到兼容显卡，请检查驱动或选择 CPU。", "No compatible GPU found. Check the driver or select CPU.")
+            : cpu ? Pick("只使用处理器，无需独立显卡。", "Uses the processor without a GPU.")
+            : SelectedBackend == "auto" && _selection == "auto"
+                ? Pick("优先使用可用显卡，必要时回退到 CPU。", "Prefer a compatible GPU and fall back to CPU.")
+                : Pick("使用指定设备或后端，失败时不自动切换。", "Use the selected device or runtime without automatic fallback.");
+        ToolTip.SetTip(Devices, (Devices.SelectedItem as RuntimeDeviceChoice)?.Label);
+    }
+
     internal void SetDeviceChoices(IReadOnlyList<RuntimeDevice> devices, string? backend)
     {
+        _devices = devices;
+        _detectedBackend = backend;
         var previous = _selection;
-        var choices = new List<RuntimeDeviceChoice> { new("auto", Pick("自动选择可用显卡（CPU 模式不使用显卡）", "Select GPU automatically (not used in CPU mode)")) };
-        choices.AddRange(devices.Where(d => d.IsHardwareGpu).Select(d => new RuntimeDeviceChoice(RuntimeDeviceChoice.Encode(d, devices), d.ToString())));
+        var choices = new List<RuntimeDeviceChoice> { new("auto", Pick("自动选择显卡", "Automatic GPU selection")) };
+        choices.AddRange(devices.Where(d => d.IsHardwareGpu).Select(d => new RuntimeDeviceChoice(
+            RuntimeDeviceChoice.Encode(d, devices), $"{d.Name} · {d.TotalMiB / 1024d:0.#} GiB · {d.Id}")));
         if (previous != "auto" && choices.All(c => c.Value != previous))
-            choices.Add(new(previous, Pick("已保存的设备需要重新检测／选择", "Saved device requires detection / re-selection")));
+            choices.Add(new(previous, Pick("已保存的显卡待确认", "Saved GPU needs verification")));
         Devices.ItemsSource = choices;
         Devices.SelectedItem = choices.First(c => c.Value == previous);
+        RefreshInfo();
     }
-    private async Task InstallAsync()
+
+    private Task InstallAsync()
     {
-        if (_manager is null || _closed || _parentBusy || _work is not null) return;
-        _work = new CancellationTokenSource();
-        SetControls();
-        var oldBackendEnabled = _backend.IsEnabled;
-        _backend.IsEnabled = false;
-        try
+        if (_manager is null) return Task.CompletedTask;
+        return RunManagementAsync(async token =>
         {
-            var progress = new Progress<ManagedModelProgress>(p =>
-            {
-                if (_closed || _work is null) return;
-                _progress.IsIndeterminate = p.IsIndeterminate; _progress.Value = p.Percentage;
-                _status.Text = UiText.T(p.Message);
-            });
-            var runtime = await _manager.UpdateAsync((_backend.SelectedItem as ManagedRuntimeBackend)?.Id ?? ManagedRuntimeBackends.Default.Id, SelectedDevice,
-                AllowMirrors, MirrorPrefixes.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries), progress, _work.Token);
-            await RefreshCoreAsync(_work.Token);
-            _status.Text = Pick("后端已安装并通过启动／设备检查。点击模型的下载并配置／应用按钮验证推理后生效。", "Runtime installed and launch/device checks passed. Apply the model to verify inference and use it.") + $"\n{runtime.Backend} · {runtime.Tag}";
-        }
-        catch (OperationCanceledException) { _status.Text = Pick("已取消，保留可续传数据与原后端。", "Cancelled; resumable data and the previous runtime are retained."); }
-        catch (Exception error) { _status.Text = UiText.Error(error); }
-        finally { _work.Dispose(); _work = null; _backend.IsEnabled = oldBackendEnabled; SetControls(); }
+            var runtime = await _manager.UpdateAsync(SelectedBackend, SelectedDevice, AllowMirrors,
+                MirrorPrefixes.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries),
+                RuntimeProgress(), token);
+            var warning = await RefreshAfterCommittedOperationAsync(token);
+            ManagementStatus.Text = Pick("后端已安装，请应用模型完成验证。", "Runtime installed. Apply the model to verify it.") + $" {runtime.Backend} · {runtime.Tag}" + warning;
+        });
     }
     public void Cancel()
     {
-        _closed = true; _scanVersion++;
+        _closed = true;
         _backend.SelectionChanged -= BackendChanged;
         _work?.Cancel();
-    }
-}
-
-public partial class SettingsWindow
-{
-    private RuntimeSetupPanel? _runtimeHardware;
-    private void InitializeRuntimeHardware()
-    {
-        if (_services is null || ManagedRuntimeBackendHintText.Parent is not Panel parent) return;
-        _runtimeHardware = new RuntimeSetupPanel(_services.ManagedModels.Runtimes, ManagedRuntimeBackendCombo,
-            _services.Settings, () => _services.ManagedModels.CurrentRuntimeDescription, _services);
-        parent.Children.Insert(parent.Children.IndexOf(ManagedRuntimeBackendHintText) + 1, _runtimeHardware);
-        var controls = new Control[] { SaveSettingsButton, ManagedModelCombo, ManagedModelInstallButton, ManagedModelStartButton, AutomaticLocalSetupButton };
-        bool[]? enabled = null;
-        _runtimeHardware.ActivityChanged += busy =>
-        {
-            if (busy) { enabled = controls.Select(c => c.IsEnabled).ToArray(); foreach (var c in controls) c.IsEnabled = false; }
-            else if (enabled is not null) { for (var i = 0; i < controls.Length; i++) controls[i].IsEnabled = enabled[i]; enabled = null; }
-        };
-        Opened += async (_, _) => await _runtimeHardware.RefreshAsync();
-        Closed += (_, _) => _runtimeHardware.Cancel();
     }
 }

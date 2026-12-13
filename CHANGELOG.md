@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.5 — 2026-12-13
+
+- Choose Qwen3.5 2B Q4 or 0.8B Q4 in the redesigned first-run and local model settings. The selected model, runtime and GPU are verified together. Keep existing model files and API profiles when migrating.
+- Check for stable GitHub releases in General settings or from the tray. Confirm a verified, per-user update and restart once. Keep the installed launcher and the previous version for recovery. Startup checks remain opt-in.
+- Windows and Ubuntu users on v0.10.4 or older need one manual upgrade. Ubuntu portable archives preserve executable permissions for the desktop launcher and both bundled backends.
+
 ## 0.10.4 — 2026-12-13
 
 - Stop automatic processing on a QR decoder failure or timeout. Reuse successful results immediately and allow a manual task change on the same selection.

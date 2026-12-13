@@ -23,46 +23,28 @@
         </StackPanel></ScrollViewer>
       </TabItem>
       <TabItem x:Name="LocalSettingsTab" Header="本地模型管理" Classes="workspace-tab">
-        <ScrollViewer><StackPanel Margin="24" Spacing="16">
-          <TextBlock x:Name="LocalModelHint" Classes="workspace-help" TextWrapping="Wrap"/>
-          <Border Classes="workspace-inset">
-            <StackPanel Spacing="10">
-              <WrapPanel>
-                <Button x:Name="AutomaticLocalSetupButton" Classes="primary" Click="AutomaticLocalSetup_OnClick" Margin="0,0,8,8"/>
-                <Button x:Name="AutomaticLocalSetupCancelButton" Classes="secondary" Click="ManagedModelCancelButton_OnClick" IsVisible="False" Margin="0,0,8,8"/>
-              </WrapPanel>
-              <TextBlock x:Name="AutomaticLocalSetupHint" Classes="workspace-help" TextWrapping="Wrap"/>
-              <ProgressBar x:Name="AutomaticLocalSetupProgress" Minimum="0" Maximum="100" Height="6" IsVisible="False"/>
-              <TextBlock x:Name="AutomaticLocalSetupStatus" Classes="workspace-help" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+        <ScrollViewer x:Name="LocalScroll" Classes="workspace-page">
+          <StackPanel Margin="24,14,24,20" Spacing="18">
+            <StackPanel Spacing="5">
+              <TextBlock x:Name="LocalTitle" Classes="workspace-title"/>
+              <TextBlock x:Name="LocalModelHint" Classes="workspace-help"/>
             </StackPanel>
-          </Border>
-          <Expander x:Name="ManagedModelExpander" Header="{DynamicResource Text.28137e0aafbe}" IsExpanded="True" IsVisible="False">
-              <StackPanel Spacing="14" Margin="0,14,0,0">
-                <StackPanel Spacing="6">
-                  <TextBlock Text="{DynamicResource Text.fe43e358e6d1}" Classes="workspace-label"/>
-                  <ComboBox x:Name="ManagedModelCombo" Classes="workspace-field" AutomationProperties.Name="{DynamicResource Text.9a0552ac7454}" SelectionChanged="ManagedModelCombo_OnSelectionChanged"/>
-                </StackPanel>
-                <StackPanel Spacing="6">
-                  <TextBlock Text="{DynamicResource Text.b7600b964f62}" Classes="workspace-label"/>
-                  <ComboBox x:Name="ManagedRuntimeBackendCombo" Classes="workspace-field" AutomationProperties.Name="{DynamicResource Text.92a84411fed4}" SelectionChanged="ManagedRuntimeBackendCombo_OnSelectionChanged"/>
-                </StackPanel>
-                <TextBlock x:Name="ManagedRuntimeBackendHintText" Classes="workspace-help" AutomationProperties.LiveSetting="Polite"/>
-                <TextBlock x:Name="ManagedModelSummaryText" Classes="workspace-help" AutomationProperties.LiveSetting="Polite"/>
-                <TextBlock x:Name="ManagedModelHardwareText" Classes="workspace-help" AutomationProperties.LiveSetting="Polite"/>
-                <ProgressBar x:Name="ManagedModelProgressBar" Minimum="0" Maximum="100" Height="8" Value="0" IsVisible="False"/>
-                <TextBlock x:Name="ManagedModelStatusText" Text="{DynamicResource Text.21a71618bad2}" Classes="workspace-help" AutomationProperties.LiveSetting="Polite"/>
+            <local:LocalModelPicker x:Name="LocalModels"/>
+            <ContentControl x:Name="RuntimeHost" HorizontalContentAlignment="Stretch"/>
+            <Expander x:Name="ManagedModelExpander" Classes="setup-options">
+              <StackPanel Spacing="8" Margin="0,8,0,0">
+                <TextBlock x:Name="ManagedModelSummaryText" Classes="workspace-help"/>
                 <WrapPanel>
-                  <Button x:Name="ManagedModelSourceButton" Content="{DynamicResource Text.a1573c4da535}" Classes="ghost" Click="ManagedModelSourceButton_OnClick" AutomationProperties.Name="{DynamicResource Text.a1573c4da535}" Margin="0,0,8,8"/>
-                  <Button x:Name="ManagedModelFolderButton" Content="{DynamicResource Text.4e435fe44aef}" Classes="ghost" Click="ManagedModelFolderButton_OnClick" AutomationProperties.Name="{DynamicResource Text.4e435fe44aef}" Margin="0,0,8,8"/>
-                  <Button x:Name="ManagedModelCancelButton" Content="{DynamicResource Text.2cd0f3be8738}" Classes="secondary" Click="ManagedModelCancelButton_OnClick" AutomationProperties.Name="{DynamicResource Text.2cd0f3be8738}" Margin="0,0,8,8" IsVisible="False"/>
-                  <Button x:Name="ManagedModelStartButton" Content="{DynamicResource Text.5412c737687b}" Classes="secondary" Click="ManagedModelStartButton_OnClick" AutomationProperties.Name="{DynamicResource Text.5412c737687b}" Margin="0,0,8,8"/>
-                  <Button x:Name="ManagedModelInstallButton" Content="{DynamicResource Text.cd5aa45e3fef}" Classes="primary" Click="ManagedModelInstallButton_OnClick" AutomationProperties.Name="{DynamicResource Text.cd5aa45e3fef}" Margin="0,0,8,8"/>
+                  <Button x:Name="ManagedModelFolderButton" Classes="secondary small-action" Click="ManagedModelFolderButton_OnClick" Margin="0,0,8,4"/>
+                  <Button x:Name="ManagedModelSourceButton" Classes="ghost small-action" Click="ManagedModelSourceButton_OnClick" Margin="0,0,8,4"/>
                 </WrapPanel>
-                <TextBlock Text="{DynamicResource Text.7e0abe191612}" Classes="workspace-help"/>
               </StackPanel>
             </Expander>
-          <Expander Header="运行状态 / Runtime status" HorizontalAlignment="Stretch"><local:RuntimeStatusView x:Name="RuntimeStatusPage"/></Expander>
-        </StackPanel></ScrollViewer>
+            <Expander x:Name="RuntimeStatusExpander" Classes="setup-options">
+              <local:RuntimeStatusView x:Name="RuntimeStatusPage"/>
+            </Expander>
+          </StackPanel>
+        </ScrollViewer>
       </TabItem>
       <TabItem x:Name="HotkeySettingsTab" Header="快捷键" Classes="workspace-tab">
         <ScrollViewer><StackPanel Margin="24" Spacing="16">
@@ -78,17 +60,35 @@
         <ScrollViewer><StackPanel Margin="24" Spacing="16">
           <TextBlock x:Name="UiLanguageLabel" Classes="workspace-label"/>
           <ComboBox x:Name="UiLanguageCombo" Classes="workspace-field" SelectionChanged="UiLanguageCombo_OnSelectionChanged" AutomationProperties.Name="UI language"/>
-          <CheckBox x:Name="StartMinimizedCheckBox" Content="启动时最小化 / Start minimized"/>
-          <CheckBox x:Name="CheckForUpdatesCheckBox" Content="检查更新 / Check for updates"/>
+          <CheckBox x:Name="StartMinimizedCheckBox"/>
           <Button x:Name="ResetCaptureApprovalsButton" Classes="secondary" Click="ResetCaptureApprovals_OnClick"/>
           <TextBlock x:Name="CaptureApprovalsHint" Classes="workspace-help" TextWrapping="Wrap"/>
-          <Button x:Name="CheckUpdatesNowButton" Click="CheckUpdatesNowButton_OnClick" Content="立即检查更新 / Check now"/>
-          <Button x:Name="OpenLatestReleaseButton" Click="OpenLatestReleaseButton_OnClick" Content="打开发布页面 / Open releases" IsVisible="False"/>
-          <TextBlock x:Name="UpdateStatusText" Classes="workspace-help" TextWrapping="Wrap"/>
+          <Border Classes="preference-group" Padding="16">
+            <StackPanel Spacing="10">
+              <TextBlock x:Name="UpdateTitle" Classes="workspace-section"/>
+              <CheckBox x:Name="CheckForUpdatesCheckBox"/>
+              <WrapPanel>
+                <Button x:Name="InstallUpdateButton" Classes="primary" Click="InstallUpdate_OnClick" IsVisible="False" Margin="0,0,8,4"/>
+                <Button x:Name="CheckUpdatesNowButton" Classes="secondary" Click="CheckUpdatesNowButton_OnClick" Margin="0,0,8,4"/>
+                <Button x:Name="CancelUpdateButton" Classes="secondary" Click="CancelUpdate_OnClick" IsVisible="False" Margin="0,0,8,4"/>
+                <Button x:Name="OpenLatestReleaseButton" Classes="ghost" Click="OpenLatestReleaseButton_OnClick" IsVisible="False" Margin="0,0,8,4"/>
+              </WrapPanel>
+              <ProgressBar x:Name="UpdateProgress" Maximum="100" Height="5" IsVisible="False"/>
+              <TextBlock x:Name="UpdateStatusText" Classes="workspace-help" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+            </StackPanel>
+          </Border>
         </StackPanel></ScrollViewer>
       </TabItem>
     </TabControl>
-    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,16,0,0">
+    <Grid Grid.Row="1" x:Name="LocalFooter" IsVisible="False" ColumnDefinitions="*,Auto" ColumnSpacing="14" Margin="0,14,0,0">
+      <StackPanel Spacing="6" VerticalAlignment="Center">
+        <TextBlock x:Name="AutomaticLocalSetupStatus" Classes="workspace-help" MaxHeight="84" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+        <ProgressBar x:Name="AutomaticLocalSetupProgress" Minimum="0" Maximum="100" Height="5" IsVisible="False"/>
+      </StackPanel>
+      <Button Grid.Column="1" x:Name="AutomaticLocalSetupButton" Classes="primary" MinWidth="146" HorizontalContentAlignment="Center" Click="AutomaticLocalSetup_OnClick"/>
+      <Button Grid.Column="1" x:Name="AutomaticLocalSetupCancelButton" Classes="secondary" Click="ManagedModelCancelButton_OnClick" IsVisible="False"/>
+    </Grid>
+    <Grid Grid.Row="1" x:Name="SettingsFooter" ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,16,0,0">
       <Border x:Name="GlobalStatusBorder" Classes="workspace-inset" MinHeight="50"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
         <Border x:Name="StatusIndicator" Width="8" Height="8" CornerRadius="4" Background="{DynamicResource BrandBrush}"/>
         <TextBlock Grid.Column="1" x:Name="GlobalStatusText" Classes="workspace-help" TextWrapping="Wrap" MaxHeight="76" AutomationProperties.LiveSetting="Polite"/>

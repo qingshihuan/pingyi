@@ -25,15 +25,17 @@ public sealed class FirstRunAutomaticSetupTests
         var calls = 0;
         var verifiedAndSaved = new TaskCompletionSource();
         var owner = new Window();
-        var dialog = new FirstRunSetupWindow(false,
-            (_, _, _, _) => throw new InvalidOperationException("Automatic setup must use the shared automatic service"),
-            async (mirrors, prefixes, progress, token) =>
+        var dialog = new FirstRunSetupWindow(
+            async (choice, progress, token) =>
             {
                 calls++;
-                Assert.False(mirrors);
-                Assert.Empty(prefixes);
+                Assert.False(choice.AllowMirrors);
+                Assert.Empty(choice.MirrorPrefixes);
+                Assert.Equal("auto", choice.Backend);
+                Assert.Equal("qwen35-2b-q4", choice.Model.Id);
                 progress.Report(new("verifying", "Synthetic capability verification", 0, 0, true));
                 await verifiedAndSaved.Task.WaitAsync(token);
+                return new AppSettings();
             }, (_, _) => throw new InvalidOperationException("Automatic service already saves the verified model"))
         {
             Width = width, Height = 720,
@@ -48,7 +50,7 @@ public sealed class FirstRunAutomaticSetupTests
             Assert.Equal(0, calls);
             Assert.True(dialog.AutomaticButton.IsEffectivelyVisible);
             Assert.False(dialog.ManualOptions.IsExpanded);
-            Assert.Equal(language == "zh-CN" ? "一键检测并自动配置" : "Detect and configure automatically",
+            Assert.Equal(language == "zh-CN" ? "下载并使用" : "Download and use",
                 AutomationProperties.GetName(dialog.AutomaticButton));
             var buttonPosition = dialog.AutomaticButton.TranslatePoint(default, dialog)!.Value;
             Assert.InRange(buttonPosition.Y, 0, dialog.ClientSize.Height - dialog.AutomaticButton.Bounds.Height);
@@ -59,7 +61,7 @@ public sealed class FirstRunAutomaticSetupTests
             Dispatcher.UIThread.RunJobs();
             Assert.False(selection.IsCompleted);
             Assert.False(dialog.AutomaticButton.IsEnabled);
-            Assert.False(dialog.DownloadButton.IsEnabled);
+            Assert.False(dialog.Models.IsEnabled);
             Assert.False(dialog.ApiButton.IsEnabled);
             Assert.True(dialog.CancelButton.IsVisible);
             Assert.Contains(dialog.GetLogicalDescendants().OfType<TextBlock>(),
@@ -80,12 +82,12 @@ public sealed class FirstRunAutomaticSetupTests
     {
         var owner = new Window();
         var cancelled = false;
-        var dialog = new FirstRunSetupWindow(true,
-            (_, _, _, _) => throw new InvalidOperationException("Must not run manual setup"),
-            async (_, _, _, token) =>
+        var dialog = new FirstRunSetupWindow(
+            async (_, _, token) =>
             {
                 try { await Task.Delay(Timeout.InfiniteTimeSpan, token); }
                 catch (OperationCanceledException) { cancelled = true; throw; }
+                return new AppSettings();
             }, (_, _) => throw new InvalidOperationException("Must not save a cancelled choice"));
         try
         {
@@ -112,11 +114,10 @@ public sealed class FirstRunAutomaticSetupTests
     {
         var attempts = 0;
         var owner = new Window();
-        var dialog = new FirstRunSetupWindow(true,
-            (_, _, _, _) => throw new InvalidOperationException("Must not run manual setup"),
-            (_, _, _, _) => ++attempts == 1
-                ? Task.FromException(new ProviderException("synthetic_failure", "Synthetic verification failure"))
-                : Task.CompletedTask,
+        var dialog = new FirstRunSetupWindow(
+            (_, _, _) => ++attempts == 1
+                ? Task.FromException<AppSettings>(new ProviderException("synthetic_failure", "Synthetic verification failure"))
+                : Task.FromResult(new AppSettings()),
             (_, _) => throw new InvalidOperationException("Automatic service owns the save"));
         try
         {

@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Avalonia.Interactivity;
 using PingYi.Core;
 using PingYi.Infrastructure;
@@ -6,7 +7,7 @@ namespace PingYi.App;
 
 public partial class SettingsWindow
 {
-    internal Func<bool, string, IProgress<ManagedModelProgress>, CancellationToken, Task<AppSettings>>? ConfigureLocalAutomatically { get; set; }
+    internal ConfigureLocalModel? ConfigureLocal { get; set; }
     internal Task AutomaticModelSetupTask { get; private set; } = Task.CompletedTask;
 
     private async void AutomaticLocalSetup_OnClick(object? sender, RoutedEventArgs e)
@@ -17,8 +18,8 @@ public partial class SettingsWindow
 
     internal async Task RunAutomaticLocalSetupAsync()
     {
-        if (ConfigureLocalAutomatically is null || _settingsClosed || _managedModelOperation is not null) return;
-        if (_runtimeHardware?.IsBusy == true)
+        if (ConfigureLocal is null || _settingsClosed || _managedModelOperation is not null || _preparingUpdate) return;
+        if (RuntimeHardware.IsBusy)
         {
             SetGlobalStatus(CaptureUiText.Pick("设备操作正在进行，请完成后再自动配置。", "Finish the current device operation before automatic setup."), false);
             return;
@@ -26,8 +27,7 @@ public partial class SettingsWindow
         using var operation = new CancellationTokenSource();
         _managedModelOperation = operation;
         SetManagedModelBusy(true);
-        AutomaticLocalSetupCancelButton.IsVisible = true;
-        AutomaticLocalSetupProgress.IsVisible = AutomaticLocalSetupProgress.IsIndeterminate = true;
+        AutomaticLocalSetupProgress.IsIndeterminate = true;
         SetInlineStatus(AutomaticLocalSetupStatus, CaptureUiText.Pick("正在检测并准备本地模型…", "Detecting and preparing the local model…"), "SecondaryTextBrush");
         try
         {
@@ -36,19 +36,14 @@ public partial class SettingsWindow
                 if (_settingsClosed || !ReferenceEquals(_managedModelOperation, operation)) return;
                 AutomaticLocalSetupProgress.IsIndeterminate = value.IsIndeterminate;
                 if (!value.IsIndeterminate) AutomaticLocalSetupProgress.Value = value.Percentage;
-                var transferred = value.TotalBytes > 0 ? $" · {FormatGiB(value.BytesCompleted)}/{FormatGiB(value.TotalBytes)}" : "";
-                SetInlineStatus(AutomaticLocalSetupStatus, value.Message + transferred, "SecondaryTextBrush");
-                UpdateManagedModelProgress(value);
+                SetInlineStatus(AutomaticLocalSetupStatus, LocalModelPicker.Message(value), "SecondaryTextBrush");
             });
-            var settings = await ConfigureLocalAutomatically(_runtimeHardware?.AllowMirrors ?? false,
-                _runtimeHardware?.MirrorPrefixes ?? "", progress, operation.Token);
+            var settings = await ConfigureLocal(RuntimeHardware.Selection(LocalModels.SelectedModel), progress, operation.Token);
             if (_settingsClosed) return;
             ApplyAutomaticLocalSetupResult(settings);
-            var complete = CaptureUiText.Pick("自动配置完成，识字与翻译验证通过，已设为当前模型。", "Automatic setup complete. Recognition and translation verified; current model selected.");
-            complete += "\n" + (_services?.ManagedModels.CurrentRuntimeDescription ??
-                ManagedRuntimeBackends.Get(settings.ManagedRuntimeBackend).LocalizedDisplayName);
+            var complete = CaptureUiText.Pick("已通过识字和翻译验证，已设为当前模型。", "OCR and translation verified. Current model updated.");
             SetInlineStatus(AutomaticLocalSetupStatus, complete, "SuccessTextBrush");
-            SetGlobalStatus(complete, false);
+            ToolTip.SetTip(AutomaticLocalSetupStatus, null);
         }
         catch (OperationCanceledException)
         {
@@ -60,7 +55,7 @@ public partial class SettingsWindow
             if (!_settingsClosed)
             {
                 SetInlineStatus(AutomaticLocalSetupStatus, UiText.Error(error), "DangerTextBrush");
-                SetGlobalStatus(UiText.Error(error), true);
+                ToolTip.SetTip(AutomaticLocalSetupStatus, UiText.Error(error));
             }
         }
         finally
@@ -69,10 +64,9 @@ public partial class SettingsWindow
             if (!_settingsClosed)
             {
                 SetManagedModelBusy(false);
-                AutomaticLocalSetupCancelButton.IsVisible = false;
-                AutomaticLocalSetupProgress.IsVisible = false;
-                RefreshManagedModelStatus();
-                if (_runtimeHardware is not null) await _runtimeHardware.RefreshAsync();
+                LocalModels.Refresh();
+                RefreshLocalSelection(retainMessage: true);
+                await RuntimeHardware.EnsureDetectedAsync();
                 await RefreshRuntimeStatusAsync(true);
             }
         }
@@ -88,17 +82,15 @@ public partial class SettingsWindow
             if (settings.ModelConfiguration is { } configuration) ConfigurationCenter.UpdateCurrentModelContext(configuration);
             if (ManagedMultimodalModels.TryGet(settings.ManagedModelPackageId, out var model))
             {
-                ManagedModelCombo.SelectedItem = model;
+                LocalModels.Select(model.Id);
                 var current = new CurrentChoice(new(ModelConfiguration.Managed, model.Id),
                     CaptureUiText.Pick("本地托管 · ", "Managed local · ") + model.LocalizedDisplayName);
                 CurrentModelCombo.ItemsSource = CurrentModelCombo.Items.OfType<CurrentChoice>()
                     .Where(choice => choice.Selection?.ServiceId != ModelConfiguration.Managed).Append(current).ToArray();
                 CurrentModelCombo.SelectedItem = current;
             }
-            ManagedRuntimeBackendCombo.SelectedItem = ManagedRuntimeBackends.Get(settings.ManagedRuntimeBackend);
-            _runtimeHardware?.ApplySettings(settings);
+            RuntimeHardware.ApplySettings(settings);
             MigrationNoticeText.Text = settings.ModelConfiguration?.MigrationNotice;
-            UpdateManagedModelDescription(); UpdateManagedRuntimeBackendDescription();
         }
         finally { _isLoadingSettings = false; }
     }

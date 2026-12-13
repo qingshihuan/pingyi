@@ -4,33 +4,7 @@ public sealed class AppDataPaths
 {
     public AppDataPaths()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            ConfigDirectory = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                AppEdition.DataDirectoryName);
-            DataDirectory = ConfigDirectory;
-        }
-        else
-        {
-            var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            var xdgConfig = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
-            var xdgData = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
-            ConfigDirectory = Path.Combine(
-                string.IsNullOrWhiteSpace(xdgConfig) ? Path.Combine(userProfile, ".config") : xdgConfig,
-                AppEdition.LinuxDataDirectoryName);
-            DataDirectory = Path.Combine(
-                string.IsNullOrWhiteSpace(xdgData) ? Path.Combine(userProfile, ".local", "share") : xdgData,
-                AppEdition.LinuxDataDirectoryName);
-        }
-
-        var configOverride = Environment.GetEnvironmentVariable("PINGYI_CONFIG_DIR");
-        if (!string.IsNullOrWhiteSpace(configOverride))
-        {
-            ConfigDirectory = Path.GetFullPath(configOverride);
-            DataDirectory = ConfigDirectory;
-        }
-
+        (ConfigDirectory, DataDirectory) = ResolveDirectories();
         var modelOverride = Environment.GetEnvironmentVariable("PINGYI_MODEL_DIR");
         ModelDirectory = string.IsNullOrWhiteSpace(modelOverride)
             ? Path.Combine(DataDirectory, "models")
@@ -44,6 +18,26 @@ public sealed class AppDataPaths
         Directory.CreateDirectory(DataDirectory);
         Directory.CreateDirectory(ModelDirectory);
         Directory.CreateDirectory(ManagedModelDirectory);
+    }
+
+    internal static (string Config, string Data) ResolveDirectories()
+    {
+        var custom = Environment.GetEnvironmentVariable("PINGYI_CONFIG_DIR");
+        if (!string.IsNullOrWhiteSpace(custom)) return (Path.GetFullPath(custom), Path.GetFullPath(custom));
+        if (OperatingSystem.IsWindows())
+        {
+            var local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                AppEdition.DataDirectoryName);
+            return (local, local);
+        }
+        static string Location(string key, string fallback)
+        {
+            var path = Environment.GetEnvironmentVariable(key);
+            if (string.IsNullOrWhiteSpace(path))
+                path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), fallback);
+            return Path.Combine(path, AppEdition.LinuxDataDirectoryName);
+        }
+        return (Location("XDG_CONFIG_HOME", ".config"), Location("XDG_DATA_HOME", ".local/share"));
     }
 
     public string ConfigDirectory { get; }

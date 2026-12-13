@@ -73,13 +73,13 @@ public class WorkspaceTests
                 tabs.SelectedIndex = index;
                 window.UpdateLayout();
                 Dispatcher.UIThread.RunJobs();
-                var save = Required<Button>(window, "SaveSettingsButton");
+                var save = Required<Button>(window, index == 2 ? "AutomaticLocalSetupButton" : "SaveSettingsButton");
                 AssertVisibleWithinWindow(window, save);
                 Assert.DoesNotContain(save.GetVisualAncestors(), x => x is ScrollViewer);
                 Assert.Equal("http://127.0.0.1:8080/v1/chat/completions", endpoint.Text);
                 Capture(window, $"settings-{index}-{width}-{language}-{dark}");
             }
-            Assert.NotNull(Required<ComboBox>(window, "ManagedModelCombo"));
+            Assert.Equal(2, Required<LocalModelPicker>(window, "LocalModels").Children.Count);
             var key = new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent,
                 Key = Key.S, KeyModifiers = KeyModifiers.Control };
             window.RaiseEvent(key);

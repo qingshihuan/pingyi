@@ -39,9 +39,9 @@ public sealed class ManagedMultimodalModelsTests
         var model = ManagedMultimodalModels.Recommended;
         Assert.Single(ManagedMultimodalModels.All, entry => entry.IsRecommended);
         Assert.True(ManagedMultimodalModels.TryGet("qwen35-08b-q4", out var light));
-        Assert.True(ManagedMultimodalModels.TryGet("qwen35-9b-q4", out var large));
-        Assert.True(light.TotalSize < model.TotalSize && model.TotalSize < large.TotalSize);
-        Assert.True(large.ModelFile.Size > uint.MaxValue);
+        Assert.Equal(["qwen35-2b-q4", "qwen35-08b-q4"], ManagedMultimodalModels.All.Select(entry => entry.Id));
+        Assert.True(light.TotalSize < model.TotalSize);
+        Assert.All(ManagedMultimodalModels.All, entry => Assert.StartsWith("Q4_K_M", entry.Quantization));
 
         Assert.Equal("qwen35-2b-q4", model.Id);
         Assert.Contains("Qwen3.5", model.DisplayName, StringComparison.Ordinal);

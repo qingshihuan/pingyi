@@ -45,17 +45,16 @@ public sealed class AutomaticCaptureUiTests
     }
 
     [AvaloniaTheory]
-    [InlineData("zh-CN", false)]
-    [InlineData("en-US", true)]
-    public async Task First_run_requires_an_explicit_choice_and_api_setup_does_not_download(string language, bool hasRuntime)
+    [InlineData("zh-CN")]
+    [InlineData("en-US")]
+    public async Task First_run_requires_an_explicit_choice_and_api_setup_does_not_download(string language)
     {
         UiText.Configure(language);
         var downloads = 0;
         InitialSetupChoice? saved = null;
         var owner = new Window();
-        var dialog = new FirstRunSetupWindow(hasRuntime,
-            (_, _, _, _) => { downloads++; return Task.CompletedTask; },
-            (_, _, _, _) => { downloads++; return Task.CompletedTask; },
+        var dialog = new FirstRunSetupWindow(
+            (_, _, _) => { downloads++; return Task.FromResult(new AppSettings()); },
             (choice, _) => { saved = choice; return Task.CompletedTask; });
         try
         {
@@ -65,7 +64,7 @@ public sealed class AutomaticCaptureUiTests
             Assert.False(selection.IsCompleted);
             Assert.Equal(0, downloads);
             Assert.Null(saved);
-            Assert.True(dialog.DownloadButton.IsEnabled);
+            Assert.True(dialog.Models.IsEnabled);
             Assert.True(dialog.AutomaticButton.IsEffectivelyVisible);
             Assert.False(dialog.ManualOptions.IsExpanded);
             Assert.True(dialog.ApiButton.IsEnabled);
@@ -85,9 +84,8 @@ public sealed class AutomaticCaptureUiTests
         var owner = new Window();
         var started = false;
         var saves = 0;
-        var dialog = new FirstRunSetupWindow(true,
-            async (_, _, _, token) => { started = true; await Task.Delay(Timeout.InfiniteTimeSpan, token); },
-            (_, _, _, _) => throw new InvalidOperationException("Manual setup must retain the selected path"),
+        var dialog = new FirstRunSetupWindow(
+            async (_, _, token) => { started = true; await Task.Delay(Timeout.InfiniteTimeSpan, token); return new AppSettings(); },
             (_, _) => { saves++; return Task.CompletedTask; }) { Height = 400 };
         try
         {
@@ -95,8 +93,9 @@ public sealed class AutomaticCaptureUiTests
             var selection = dialog.ShowDialog<InitialSetupChoice>(owner);
             dialog.ManualOptions.IsExpanded = true;
             dialog.UpdateLayout();
-            ((ScrollViewer)dialog.Content!).Offset = new Vector(0, 10000);
-            dialog.DownloadButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var action = dialog.AutomaticButton.TranslatePoint(default, dialog)!.Value;
+            Assert.InRange(action.Y, 0, dialog.ClientSize.Height - dialog.AutomaticButton.Bounds.Height);
+            dialog.AutomaticButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Dispatcher.UIThread.RunJobs();
             dialog.UpdateLayout();
             Assert.True(started);
@@ -117,22 +116,22 @@ public sealed class AutomaticCaptureUiTests
     {
         var attempts = 0;
         var owner = new Window();
-        var dialog = new FirstRunSetupWindow(true, (_, _, _, _) =>
+        var dialog = new FirstRunSetupWindow((_, _, _) =>
         {
             attempts++;
-            return attempts == 1 ? Task.FromException(new IOException("Synthetic model failure")) : Task.CompletedTask;
-        }, (_, _, _, _) => throw new InvalidOperationException("Manual retry must retain the selected path"),
+            return attempts == 1 ? Task.FromException<AppSettings>(new IOException("Synthetic model failure")) : Task.FromResult(new AppSettings());
+        },
             (_, _) => Task.CompletedTask);
         try
         {
             owner.Show();
             var selection = dialog.ShowDialog<InitialSetupChoice>(owner);
             dialog.ManualOptions.IsExpanded = true;
-            dialog.DownloadButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            dialog.AutomaticButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await dialog.OperationTask;
             Assert.False(selection.IsCompleted);
-            Assert.True(dialog.DownloadButton.IsEnabled);
-            dialog.DownloadButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.True(dialog.Models.IsEnabled);
+            dialog.AutomaticButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await dialog.OperationTask;
             Assert.Equal(InitialSetupChoice.Ready, await selection);
             Assert.Equal(2, attempts);

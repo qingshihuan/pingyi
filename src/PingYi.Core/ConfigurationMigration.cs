@@ -8,7 +8,7 @@ public static class ConfigurationMigration
     public static AppSettings Upgrade(AppSettings settings, JsonElement? original = null)
     {
         if (settings.SchemaVersion >= 16)
-            return settings with { ModelConfiguration = settings.ModelConfiguration ?? new() };
+            return RetireUnavailablePackages(settings with { ModelConfiguration = settings.ModelConfiguration ?? new() });
 
         var config = settings.ModelConfiguration ?? new();
         var profiles = config.AllServices.ToList();
@@ -78,7 +78,7 @@ public static class ConfigurationMigration
         if (candidate is not null && bindings.Count > 0 && bindings.All(b => b == candidate) &&
             profiles.FirstOrDefault(p => p.Id == candidate.ServiceId)?.Models.FirstOrDefault(m => m.Id == candidate.ModelId)
                 is { TextVerified: true, VisionVerified: true }) current = candidate;
-        return settings with
+        return RetireUnavailablePackages(settings with
         {
             ModelConfiguration = new()
             {
@@ -87,6 +87,35 @@ public static class ConfigurationMigration
                 CurrentModel = current, PendingModel = current is null ? candidate : null,
                 LegacyCredentialPending = pendingKey, LegacyCredentialEndpoint = keyEndpoint,
                 MigrationNotice = notice
+            }
+        });
+    }
+
+    // Only the removed managed IDs are migrated. Unknown IDs still go through normal validation.
+    private static AppSettings RetireUnavailablePackages(AppSettings settings)
+    {
+        static bool Removed(string? id) => id?.Trim().ToLowerInvariant() is
+            "qwen35-9b-q4" or "qwen35-2b-q8" or "gemma4-e2b-q4";
+        static bool RemovedSelection(ModelSelection? selection) =>
+            selection is { ServiceId: ModelConfiguration.Managed } && Removed(selection.ModelId);
+
+        var models = settings.ModelConfiguration!;
+        var current = RemovedSelection(models.CurrentModel);
+        var pending = RemovedSelection(models.PendingModel);
+        var verified = Removed(models.VerifiedManagedModelId);
+        if (!current && !pending && !verified) return settings;
+
+        // Leave files and external API profiles untouched. Never silently activate unverified weights.
+        return settings with
+        {
+            ModelConfiguration = models with
+            {
+                CurrentModel = current ? null : models.CurrentModel,
+                PendingModel = pending ? null : models.PendingModel,
+                VerifiedManagedModelId = verified ? "" : models.VerifiedManagedModelId,
+                MigrationNotice = current
+                    ? "原本地模型已下架，文件已保留。请在本地模型管理中重新选择并验证。 / Your previous local model was retired. Files were kept. Choose and verify a model under Local models."
+                    : models.MigrationNotice
             }
         };
     }

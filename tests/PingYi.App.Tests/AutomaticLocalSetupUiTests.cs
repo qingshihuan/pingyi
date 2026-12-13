@@ -47,8 +47,10 @@ public sealed class AutomaticLocalSetupUiTests
             window.FindControl<TextBox>("HotkeyBox")!.Text = "Ctrl+Alt+Q";
             window.FindControl<CheckBox>("StartMinimizedCheckBox")!.IsChecked = true;
             var calls = 0;
-            window.ConfigureLocalAutomatically = (_, _, progress, _) =>
+            window.ConfigureLocal = (selection, progress, _) =>
             {
+                Assert.Equal(ManagedMultimodalModels.Recommended, selection.Model);
+                Assert.Equal("auto", selection.Backend);
                 calls++;
                 progress.Report(new("detecting", "Synthetic local detection", 0, 0, true));
                 return Task.FromResult(Completed(before) with { ManagedRuntimeBackend = backend });
@@ -64,7 +66,7 @@ public sealed class AutomaticLocalSetupUiTests
             Assert.Equal(ModelConfiguration.Managed, configuration.CurrentModel!.ServiceId);
             Assert.Single(configuration.Services);
             Assert.Equal(configuration.CurrentModel, window.ConfigurationCenter.Baseline!.CurrentModel);
-            Assert.Equal(ManagedRuntimeBackends.Get(backend), window.FindControl<ComboBox>("ManagedRuntimeBackendCombo")!.SelectedItem);
+            Assert.Equal(ManagedRuntimeBackends.Get(backend), window.RuntimeBackend.SelectedItem);
             Assert.True(window.FindControl<Button>("SaveSettingsButton")!.IsEnabled);
             Assert.False(window.FindControl<Button>("AutomaticLocalSetupCancelButton")!.IsVisible);
         }
@@ -80,7 +82,7 @@ public sealed class AutomaticLocalSetupUiTests
         {
             window.LoadSettings(before);
             var calls = 0;
-            window.ConfigureLocalAutomatically = async (_, _, _, token) =>
+            window.ConfigureLocal = async (_, _, token) =>
             {
                 calls++;
                 await Task.Delay(Timeout.InfiniteTimeSpan, token);
@@ -88,7 +90,7 @@ public sealed class AutomaticLocalSetupUiTests
             };
             var pending = window.RunAutomaticLocalSetupAsync();
             Assert.False(window.FindControl<Button>("SaveSettingsButton")!.IsEnabled);
-            Assert.False(window.FindControl<Button>("ManagedModelStartButton")!.IsEnabled);
+            Assert.False(window.FindControl<LocalModelPicker>("LocalModels")!.IsEnabled);
             Assert.False(window.FindControl<TabItem>("ApiSettingsTab")!.IsEnabled);
             await window.RunAutomaticLocalSetupAsync();
             Assert.Equal(1, calls);
@@ -110,7 +112,7 @@ public sealed class AutomaticLocalSetupUiTests
         {
             window.LoadSettings(before);
             window.ConfigurationCenter.KeyEditor.Text = "retain-synthetic-draft";
-            window.ConfigureLocalAutomatically = (_, _, _, _) => throw new IOException("Synthetic setup failure");
+            window.ConfigureLocal = (_, _, _) => throw new IOException("Synthetic setup failure");
             await window.RunAutomaticLocalSetupAsync();
             Assert.Equal("retain-synthetic-draft", window.ConfigurationCenter.KeyEditor.Text);
             Assert.Equal(before.ModelConfiguration!.CurrentModel, window.ConfigurationCenter.Baseline!.CurrentModel);
@@ -124,7 +126,7 @@ public sealed class AutomaticLocalSetupUiTests
     {
         var window = new SettingsWindow();
         var cancelled = false;
-        window.ConfigureLocalAutomatically = async (_, _, _, token) =>
+        window.ConfigureLocal = async (_, _, token) =>
         {
             try { await Task.Delay(Timeout.InfiniteTimeSpan, token); }
             catch (OperationCanceledException) { cancelled = true; throw; }

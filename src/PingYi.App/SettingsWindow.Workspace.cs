@@ -11,6 +11,7 @@ public partial class SettingsWindow
         if (e.Key == Key.S && e.KeyModifiers == KeyModifiers.Control)
         {
             e.Handled = true;
+            if (LocalSettingsTab.IsSelected) return;
             if (SaveSettingsButton.IsEnabled)
                 SaveButton_OnClick(SaveSettingsButton, new RoutedEventArgs());
         }
