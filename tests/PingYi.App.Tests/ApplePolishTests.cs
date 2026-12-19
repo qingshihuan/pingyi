@@ -74,7 +74,7 @@ public class ApplePolishTests
             result.UpdateLayout();
             foreach (var name in new[] { "RepairButton", "SourceTextBox", "TranslationTextBox", "PinButton" })
                 AssertFits(result, C<Control>(result, name));
-            Assert.True(C<TextBox>(result, "SourceTextBox").IsReadOnly);
+            Assert.False(C<TextBox>(result, "SourceTextBox").IsReadOnly);
             Assert.True(C<TextBox>(result, "TranslationTextBox").IsReadOnly);
             Assert.False(C<ProgressBar>(result, "ProcessingProgress").IsVisible);
             SaveFrame(result, $"refined-result-min-{language}-{dark}");

@@ -14,9 +14,10 @@ internal sealed class AutomaticConsentWindow : Window
     internal Button ConfirmButton { get; } = new() { Name = "AllowCaptureOnceButton" };
     internal Button RememberButton { get; } = new() { Name = "RememberCaptureApprovalButton" };
     internal Button CancelButton { get; } = new() { Name = "CancelCaptureApprovalButton" };
-    internal AutomaticConsentWindow(string description)
+    internal AutomaticConsentWindow(string description, bool textOnly = false)
     {
         Title = CaptureUiText.Pick("确认自动任务的数据发送", "Confirm data transfer for the automatic task");
+        if (textOnly) Title = CaptureUiText.Pick("发送原文进行翻译？", "Send text for translation?");
         Width = 620; Height = 370; MinWidth = 440; MinHeight = 320;
         ShowInTaskbar = false;
         Classes.Add("workspace"); Styles.Add(new WorkspaceStyles());
@@ -25,6 +26,7 @@ internal sealed class AutomaticConsentWindow : Window
         RememberButton.Content = CaptureUiText.Pick("同意并不再提示", "Allow and remember");
         CancelButton.Content = CaptureUiText.Pick("取消", "Cancel");
         ConfirmButton.Classes.Add("secondary"); CancelButton.Classes.Add("secondary"); RememberButton.Classes.Add("primary");
+        RememberButton.IsVisible = !textOnly;
         foreach (var button in new[] { CancelButton, ConfirmButton, RememberButton })
         {
             button.Margin = new Thickness(0, 0, 8, 8);
@@ -39,7 +41,7 @@ internal sealed class AutomaticConsentWindow : Window
         var body = new ScrollViewer { Content = new StackPanel { Spacing = 16, Children =
         {
             new TextBlock { Text = description, TextWrapping = TextWrapping.Wrap },
-            new TextBlock { Text = CaptureUiText.Pick("“同意并继续”仅限本次。“同意并不再提示”会记住此服务、地址、协议与模型，后续截图识字、翻译和图片分析无需再次确认。可在“通用设置”恢复提示。",
+            new TextBlock { IsVisible = !textOnly, Text = CaptureUiText.Pick("“同意并继续”仅限本次。“同意并不再提示”会记住此服务、地址、协议与模型，后续截图识字、翻译和图片分析无需再次确认。可在“通用设置”恢复提示。",
                 "Allow once applies only to this request. Allow and remember covers later screenshot recognition, translation and image analysis for this service, address, protocol and model. Reset prompts under General settings."), TextWrapping = TextWrapping.Wrap }
         } } };
         Grid.SetRow(body, 1); layout.Children.Add(body);
@@ -49,10 +51,10 @@ internal sealed class AutomaticConsentWindow : Window
         KeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; Close(RemoteCaptureConsentChoice.Deny); } };
         Opened += (_, _) => CancelButton.Focus();
     }
-    internal static async Task<RemoteCaptureConsentChoice> ConfirmAsync(Window owner, string description, CancellationToken token)
+    internal static async Task<RemoteCaptureConsentChoice> ConfirmAsync(Window owner, string description, CancellationToken token, bool textOnly = false)
     {
         token.ThrowIfCancellationRequested();
-        var dialog = new AutomaticConsentWindow(description);
+        var dialog = new AutomaticConsentWindow(description, textOnly);
         using var registration = token.Register(() => Dispatcher.UIThread.Post(() => { if (dialog.IsVisible) dialog.Close(RemoteCaptureConsentChoice.Deny); }));
         try
         {

@@ -190,6 +190,17 @@ def collect_native_runtimes(publish_dir: Path, output: Path) -> list[dict[str, o
         if path.is_file()
     }
     components: list[dict[str, object]] = []
+    if names.intersection({"onnxruntime.dll", "libonnxruntime.so"}):
+        for name, version, source in (
+            ("ONNX Runtime", "sherpa-onnx 2.0.4 CPU", CURATED_ROOT / "ort-MIT.txt"),
+            ("miniaudio", "0.11.26", CURATED_ROOT / "miniaudio.txt"),
+            ("qwentts.cpp", "f7e9ad57", publish_dir / "LICENSE-qwentts.txt"),
+            ("ggml", "9b044a1d", publish_dir / "LICENSE-ggml.txt"),
+        ):
+            dest = output / "native" / name / "LICENSE.txt"
+            copy_file(source, dest)
+            components.append({"name": name, "version": version, "kind": "native speech runtime",
+                               "licenseFiles": [str(dest.relative_to(output))]})
     if any(name.startswith("libgomp") for name in names):
         component_dir = output / "native" / "GNU-OpenMP-runtime"
         files = [

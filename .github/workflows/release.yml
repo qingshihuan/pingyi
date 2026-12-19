@@ -146,6 +146,7 @@ jobs:
       - name: Build Linux release
         env:
           RELEASE_VERSION: ${{ needs.version.outputs.version }}
+          PINGYI_SPEECH_UBUNTU22_BUILD: "1"
         run: |
           chmod +x scripts/*.sh
           version="$RELEASE_VERSION"
@@ -183,9 +184,14 @@ jobs:
                 apt-get install -y /artifacts/PingYi-Complete-*-linux-x64.deb
                 for executable in \
                   /opt/pingyi-complete/PingYi.App \
+                  /opt/pingyi-complete/libpingyi-audio.so \
+                  /opt/pingyi-complete/libpingyi-voice.so \
+                  /opt/pingyi-complete/libsherpa-onnx-c-api.so \
+                  /opt/pingyi-complete/libonnxruntime.so \
                   /opt/pingyi-complete/llama-runtime/cpu/llama-server \
                   /opt/pingyi-complete/llama-runtime/vulkan/llama-server; do
-                  test -x "$executable"
+                  test -s "$executable"
+                  [[ "$executable" == *.so ]] || test -x "$executable"
                   if ldd "$executable" | grep -q "not found"; then
                     echo "Missing shared-library dependency for $executable" >&2
                     ldd "$executable" >&2
@@ -265,7 +271,7 @@ jobs:
         with:
           tag_name: ${{ needs.version.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: 截屏释义 ${{ needs.version.outputs.tag }}
+          name: 截屏释义 ${{ needs.version.outputs.tag }}${{ needs.version.outputs.version == '0.11.0' && ' · 语音听写版' || '' }}
           body_path: ${{ needs.version.outputs.notes }}
           prerelease: ${{ contains(needs.version.outputs.version, '-') }}
           draft: false

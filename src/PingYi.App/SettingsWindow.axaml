@@ -61,6 +61,7 @@
           <TextBlock x:Name="UiLanguageLabel" Classes="workspace-label"/>
           <ComboBox x:Name="UiLanguageCombo" Classes="workspace-field" SelectionChanged="UiLanguageCombo_OnSelectionChanged" AutomationProperties.Name="UI language"/>
           <CheckBox x:Name="StartMinimizedCheckBox"/>
+          <Button x:Name="SpeechOptionsButton" Classes="secondary" Click="SpeechOptions_OnClick"/>
           <Button x:Name="ResetCaptureApprovalsButton" Classes="secondary" Click="ResetCaptureApprovals_OnClick"/>
           <TextBlock x:Name="CaptureApprovalsHint" Classes="workspace-help" TextWrapping="Wrap"/>
           <Border Classes="preference-group" Padding="16">

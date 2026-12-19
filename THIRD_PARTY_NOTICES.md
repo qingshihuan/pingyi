@@ -1,6 +1,6 @@
 # Third-party notices
 
-Screen Insight (截屏释义, formerly PingYi) is MIT licensed. This notice covers v0.10.4. Earlier releases have their own package manifests.
+Screen Insight (截屏释义, formerly PingYi) is MIT licensed. This notice covers v0.11.0. Earlier releases have their own package manifests.
 
 
 ## Shipped components
@@ -14,7 +14,11 @@ The development capture optimization uses the existing Avalonia/SkiaSharp packag
 - [llama.cpp v1.1.1](https://github.com/ggml-org/llama.cpp/releases/tag/v1.1.1) uses the upstream [b12977 build](https://github.com/ggml-org/llama.cpp/releases/tag/b12977) under MIT. The [shared runtime catalog](packaging/llama-runtime.json) pins the CPU and Vulkan packages and the optional backend downloads.
 - LLVM OpenMP, when present: Apache-2.0 with LLVM exception. GNU libgomp, when present: GPL-3.0 with GCC Runtime Library Exception 3.1. The collector includes these only when the corresponding native binaries are present; Linux packages may rely on the system libgomp1 dependency.
 
-PaddleOCR, ONNX Runtime, Argos Translate, CTranslate2, SentencePiece and the embedded Python/PyInstaller inference runtime have been removed, along with traditional OCR/translation model bundles. Google Cloud Vision and Baidu OCR/translation adapters are removed. No corresponding runtime, model or license bundle is copied into new packages.
+- [sherpa-onnx 2.0.4](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0) includes CPU [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT) for ASR and MeloTTS. The release audit accepts only the exact CPU library digest for each platform. SharpZipLib 1.4.2 (MIT) decompresses voice packs.
+- [miniaudio 0.11.26](https://github.com/mackron/miniaudio/tree/0.11.26) provides audio I/O under the supplied public domain or MIT No Attribution terms.
+- [qwentts.cpp](https://github.com/ServeurpersoCom/qwentts.cpp/tree/f7e9ad57e01b2fb6a3f55785d683e09a19cc0153) and [ggml](https://github.com/ServeurpersoCom/ggml/tree/9b044a1dabb929ba14444fab3fdff5ddebe067ee) use MIT licenses. The build links the CPU backend and disables plugin scanning. See [pinned inputs and build options](scripts/build-speech.py).
+
+The retired OCR and translation runtimes and their model bundles remain excluded.
 
 Release builds reject retired engines and NVIDIA CUDA/cuDNN/Torch binaries. Optional runtimes downloaded later at the user's explicit request are separate from bundled release contents and retain their upstream licenses.
 
@@ -25,6 +29,8 @@ One-click local setup in both the setup wizard and Local models reuses installed
 Application updates use the GitHub Releases API and the existing .NET archive and SHA-256 libraries. Updated Complete packages carry their own license bundle. No third-party updater is embedded.
 
 ## User-downloaded models and services
+
+Speech weights are optional downloads. [X-ASR](https://huggingface.co/GilgameshWind/X-ASR-zh-en) and [Qwen3-ASR](https://huggingface.co/Qwen/Qwen3-ASR-0.6B) use Apache-2.0. [MeloTTS](https://github.com/myshell-ai/MeloTTS) supplies an MIT license. The app retrieves the converted ASR and MeloTTS archives from [sherpa-onnx releases](https://github.com/k2-fsa/sherpa-onnx/releases). [Qwen3-TTS CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) uses Apache-2.0. The optional [GGUF conversion](https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF/tree/b7ee2e8c7459c3bea99da23e3d178125a7d1713c) supplies the talker and audio tokenizer. See the [download manifest](src/PingYi.Infrastructure/Speech/SpeechPackages.cs) for URLs, hashes and selected files.
 
 Optional [Qwen3.5 0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) and [2B](https://huggingface.co/Qwen/Qwen3.5-2B) Q4 models use Apache-2.0. The app downloads the selected Unsloth GGUF weights and matching vision projector separately. The 2B Q4 package remains the default for new installations.
 

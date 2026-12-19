@@ -14,6 +14,7 @@ public partial class ResultWindow
     public void SetPurpose(CapturePurpose purpose)
     {
         if (!Enum.IsDefined(purpose)) throw new ArgumentOutOfRangeException(nameof(purpose));
+        ResetSpeech();
         Purpose = purpose;
         var isText = purpose == CapturePurpose.TranslateText;
         var isQr = purpose == CapturePurpose.DecodeQrCode;
@@ -26,8 +27,8 @@ public partial class ResultWindow
         };
         ClearQrResults();
         QrResultButton.IsVisible = !isQr;
-        CopyAllButton.Classes.Set("primary", !isQr);
-        CopyAllButton.Classes.Set("secondary", isQr);
+        CopyAllButton.Classes.Set("primary", !isQr && !isText);
+        CopyAllButton.Classes.Set("secondary", isQr || isText);
         TranslateResultButton.IsVisible = !isText;
         SourceCard.IsVisible = isText;
         AnalysisHint.IsVisible = !isText && !isQr && !isAuto;
@@ -39,6 +40,7 @@ public partial class ResultWindow
         ThemeResources.Use(CopyOutputButton, AutomationProperties.NameProperty,
             isText ? "Text.032eb48c7a43" : isQr ? "String.QrCopy" : "String.CopyAnalysis");
         RefreshAutomaticPresentation();
+        RefreshSpeech();
     }
     public void SetAnalysisResult(ImageAnalysisResult result)
     {

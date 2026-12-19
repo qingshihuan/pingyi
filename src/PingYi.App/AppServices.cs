@@ -47,6 +47,7 @@ public sealed partial class AppServices : IAsyncDisposable
         _inferenceClient = new HttpClient(inferenceHandler ?? new SocketsHttpHandler
             { AllowAutoRedirect = false, ConnectTimeout = TimeSpan.FromSeconds(8) }) { Timeout = Timeout.InfiniteTimeSpan };
         ManagedModels = new ManagedModelService(paths);
+        Speech = new SpeechProvider(paths);
         UpdateService = new GitHubReleaseUpdateService(httpClient);
 
     }
@@ -73,6 +74,7 @@ public sealed partial class AppServices : IAsyncDisposable
     public IImageCropper ImageCropper { get; }
     public IQrCodeDecoder QrCodeDecoder { get; }
     public ManagedModelService ManagedModels { get; }
+    public ISpeechProvider Speech { get; }
     public GitHubReleaseUpdateService UpdateService { get; }
     public Task<ProviderAvailability> ManagedRuntimeStartupTask
     {

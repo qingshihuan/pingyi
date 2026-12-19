@@ -56,6 +56,8 @@ dotnet publish (Join-Path $projectRoot "src\PingYi.App\PingYi.App.csproj") `
     -p:DebugType=None `
     -p:DebugSymbols=false
 if ($LASTEXITCODE -ne 0) { throw "Failed to publish PingYi." }
+& $Python (Join-Path $PSScriptRoot "build-speech.py") $output
+if ($LASTEXITCODE -ne 0) { throw "Failed to build native speech libraries." }
 
 Get-ChildItem -LiteralPath $output -Recurse -File -Filter "*.pdb" | Remove-Item -Force
 

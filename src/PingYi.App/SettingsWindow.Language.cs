@@ -84,6 +84,7 @@ public partial class SettingsWindow
         HotkeySettingsTab.Header = CaptureUiText.Pick("快捷键", "Hotkeys");
         GeneralSettingsTab.Header = CaptureUiText.Pick("通用设置", "General");
         StartMinimizedCheckBox.Content = CaptureUiText.Pick("启动时最小化", "Start minimized");
+        SpeechOptionsButton.Content = CaptureUiText.Pick("语音听写与朗读设置", "Dictation and read-aloud settings");
         ResetCaptureApprovalsButton.Content = CaptureUiText.Pick("恢复远程发送确认", "Reset remote transfer prompts");
         CaptureApprovalsHint.Text = CaptureUiText.Pick("清除“同意并不再提示”的记录。下次向 API 发送截图或识别文字前会重新询问，立即生效。",
             "Clear remembered approvals. The next API transfer of a screenshot or recognized text will ask again. Takes effect immediately.");

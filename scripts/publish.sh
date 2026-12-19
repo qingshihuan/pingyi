@@ -33,6 +33,16 @@ dotnet publish "$project_root/src/PingYi.App/PingYi.App.csproj" \
   -p:DebugSymbols=false
 
 find "$publish_dir" -type f -name '*.pdb' -delete
+if [[ "${PINGYI_SPEECH_UBUNTU22_BUILD:-}" == "1" ]]; then
+  # Link against the oldest supported glibc. Use the host's .NET SDK for the app.
+  docker run --rm -v "$project_root:/work:ro" -v "$publish_dir:/out" -w /work ubuntu:22.04 bash -eu -c '
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    apt-get install -y --no-install-recommends python3 ca-certificates g++ cmake ninja-build git
+    python3 scripts/build-speech.py /out'
+else
+  python3 "$project_root/scripts/build-speech.py" "$publish_dir"
+fi
 if [[ "$edition" == "complete" ]]; then
   runtime_source="${PINGYI_LLAMA_RUNTIME_SOURCE:-}"
   if [[ -z "$runtime_source" || ! -d "$runtime_source" ]]; then

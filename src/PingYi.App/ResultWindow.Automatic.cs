@@ -32,7 +32,7 @@ public partial class ResultWindow
         Closed += (_, _) => UiText.LanguageChanged -= AutomaticLanguageChanged;
         RefreshAutomaticPresentation();
     }
-    private void AutomaticLanguageChanged(object? sender, EventArgs e) => RefreshAutomaticPresentation();
+    private void AutomaticLanguageChanged(object? sender, EventArgs e) { RefreshAutomaticPresentation(); RefreshSpeech(); }
     private void RefreshAutomaticPresentation()
     {
         _autoButton.Content = CaptureUiText.Automatic;

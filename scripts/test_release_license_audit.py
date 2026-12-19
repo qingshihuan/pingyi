@@ -32,6 +32,19 @@ def sha256_text_file(path: Path) -> str:
 
 
 class ReleaseLicenseAuditTests(unittest.TestCase):
+    def test_only_known_root_cpu_library_is_allowed_for_speech(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            library = root / "onnxruntime.dll"
+            library.write_bytes(b"unexpected")
+            self.assertEqual([library], audit.find_forbidden_files(root))
+            nested = root / "other" / library.name
+            nested.parent.mkdir()
+            nested.write_bytes(library.read_bytes())
+            digest = hashlib.sha256(library.read_bytes()).hexdigest()
+            with mock.patch.dict(audit.SPEECH_CPU_RUNTIME, {library.name: digest}):
+                self.assertEqual([nested], audit.find_forbidden_files(root))
+
     def test_text_hash_is_independent_of_checkout_line_endings(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

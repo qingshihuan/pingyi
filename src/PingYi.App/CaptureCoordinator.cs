@@ -50,13 +50,16 @@ public sealed partial class CaptureCoordinator(AppServices services) : IAsyncDis
             enteredGate = true;
             CapturePerformance.Log("operation_gate_acquired", captureStartedAt);
             EnsureCurrent(operation);
-            if (_resultWindow?.IsPinned == true) { ArchivePinnedWindow(_resultWindow); _resultWindow = null; }
+            foreach (var existing in AllResults()) existing.StopSpeech();
+            if (_resultWindow is { } current && (current.IsPinned || current.HasPendingInput))
+            { ArchivePinnedWindow(current); _resultWindow = null; }
             var displays = mainWindow?.GetCaptureDisplays();
             timing.SetDisplays(displays?.Count ?? 0);
             var windows = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
                 ? desktop.Windows.ToList() : new List<Window>();
             if (mainWindow is Window shell) windows.Add(shell);
             windows.AddRange(_pinnedWindows);
+            if (_inputWindow is not null) windows.Add(_inputWindow);
             if (_resultWindow is not null) windows.Add(_resultWindow);
             ImageFrame? image;
             IsCapturingScreen = true;
@@ -115,8 +118,8 @@ public sealed partial class CaptureCoordinator(AppServices services) : IAsyncDis
             ResultWindow[] windows;
             lock (_operationSync)
             {
-                windows = _pinnedWindows.Append(_resultWindow).Where(window => window is not null).Cast<ResultWindow>().Distinct().ToArray();
-                _pinnedWindows.Clear(); _resultWindow = null; _windowImages.Clear();
+                windows = AllResults().ToArray();
+                _pinnedWindows.Clear(); _resultWindow = null; _inputWindow = null; _windowImages.Clear();
             }
             foreach (var window in windows) window.ClosePermanently();
         }
@@ -134,6 +137,8 @@ public sealed partial class CaptureCoordinator(AppServices services) : IAsyncDis
             _currentOperation = operation; _operations.Add(operation);
         }
         Cancel(previous);
+        if (previous?.TargetWindow is { } old && old != targetWindow && old.IsVisible)
+            old.SetAnalysisCancelled(UiText.Get("String.ProcessingCancelled"));
         return operation;
     }
     private void EndOperation(OperationContext operation)
@@ -158,23 +163,28 @@ public sealed partial class CaptureCoordinator(AppServices services) : IAsyncDis
         try { if (!operation.Cancellation.IsCancellationRequested) operation.Cancellation.Cancel(); }
         catch (ObjectDisposedException) { }
     }
-    private ResultWindow GetResultWindow()
+    private ResultWindow GetResultWindow() => _resultWindow ??= CreateResultWindow();
+    private ResultWindow CreateResultWindow()
     {
-        if (_resultWindow is not null) return _resultWindow;
         var window = new ResultWindow();
+        window.Speech = services.Speech;
+        window.SpeechStarting += () => { foreach (var other in AllResults()) if (other != window) other.StopSpeech(); };
+        window.InputRequested += text => TranslateInputAsync(window, text);
         window.RetryRequested += () => RetrySelectionAsync(window);
         window.AnalyzeRequested += purpose => RetryAsImageAnalysisAsync(window, purpose);
         window.CancelRequested += () => CancelForWindow(window);
         window.OpenSettingsRequested += () => _mainWindow?.OpenSettings();
         window.Dismissed += ResultWindow_OnDismissed;
-        return _resultWindow = window;
+        return window;
     }
     private void ArchivePinnedWindow(ResultWindow window)
     {
         if (!_pinnedWindows.Contains(window)) _pinnedWindows.Add(window);
         while (_pinnedWindows.Count > MaximumPinnedWindows)
         {
-            var oldest = _pinnedWindows[0]; _pinnedWindows.RemoveAt(0); _windowImages.Remove(oldest); oldest.ClosePermanently();
+            var oldest = _pinnedWindows.FirstOrDefault(item => !item.HasPendingInput);
+            if (oldest is null) break;
+            _pinnedWindows.Remove(oldest); _windowImages.Remove(oldest); oldest.ClosePermanently();
         }
     }
     private void ResultWindow_OnDismissed(ResultWindow window)
@@ -185,8 +195,9 @@ public sealed partial class CaptureCoordinator(AppServices services) : IAsyncDis
         {
             operation = _currentOperation;
             _windowImages.Remove(window);
-            if (window.IsPinned)
+            if (window.IsPinned || _pinnedWindows.Contains(window) || window == _inputWindow)
             {
+                if (_inputWindow == window) _inputWindow = null;
                 _pinnedWindows.Remove(window);
                 if (ReferenceEquals(_resultWindow, window)) _resultWindow = null;
                 discard = true;

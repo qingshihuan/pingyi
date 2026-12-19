@@ -10,6 +10,7 @@ public partial class MainWindow
 {
     private readonly CheckBox _automaticCaptureToggle = new() { Name = "AutomaticCaptureToggle", IsChecked = true, Margin = new Thickness(0, 0, 12, 0) };
     private readonly Button _translateCaptureButton = new() { Name = "TranslateCaptureButton" };
+    private readonly Button _inputButton = new() { Name = "InputTranslationButton" };
     private readonly Button _modelSetupButton = new() { Name = "ModelSetupButton" };
     private bool _loadingAutomaticPreference;
     private FirstRunSetupWindow? _firstRunSetup;
@@ -20,10 +21,12 @@ public partial class MainWindow
         {
             _translateCaptureButton.Classes.Add("secondary");
             actions.Children.Insert(0, _translateCaptureButton);
+            _inputButton.Classes.Add("secondary");
+            actions.Children.Insert(1, _inputButton);
             foreach (var button in actions.Children.OfType<Button>())
             {
                 button.MinHeight = 30;
-                button.Padding = new Thickness(10, 4);
+                button.Padding = new Thickness(7, 4);
                 button.Margin = new Thickness(0, 0, 6, 4);
             }
         }
@@ -34,6 +37,7 @@ public partial class MainWindow
             hero.Children.Add(new WrapPanel { Children = { _automaticCaptureToggle, _modelSetupButton } });
         }
         _translateCaptureButton.Click += async (_, _) => await CaptureImageAnalysisAsync(_translateCaptureButton, CapturePurpose.TranslateText);
+        _inputButton.Click += (_, _) => _captureCoordinator?.OpenInput(this);
         _modelSetupButton.Click += async (_, _) => await ShowInitialSetupAsync(true);
         _automaticCaptureToggle.IsCheckedChanged += async (_, _) =>
         {
@@ -55,6 +59,8 @@ public partial class MainWindow
             _automaticCaptureToggle.IsChecked = _services?.Settings.AutomaticCaptureEnabled ?? _automaticCaptureToggle.IsChecked;
             _automaticCaptureToggle.Content = CaptureUiText.Pick("自动判断任务", "Auto task");
             _translateCaptureButton.Content = CaptureUiText.Pick("文字翻译", "Translate");
+            _inputButton.Content = CaptureUiText.Pick("输入 / 听写", "Type / Speak");
+            AutomationProperties.SetName(_inputButton, CaptureUiText.Pick("输入翻译与听写", "Type or dictate"));
             DescribeImageButton.Content = CaptureUiText.Pick("图片描述", "Describe");
             ReconstructPromptButton.Content = CaptureUiText.Pick("反推提示词", "Prompt");
             QrCodeButton.Content = CaptureUiText.Pick("二维码", "QR code");

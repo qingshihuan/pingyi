@@ -1,0 +1,70 @@
+using System.Text;
+
+namespace PingYi.Core;
+
+public enum SpeechPack { XAsr, QwenAsr, Melo, QwenTts }
+public sealed record SpeechOptions(SpeechPack Dictation = SpeechPack.XAsr,
+    SpeechPack Reading = SpeechPack.Melo, string Speaker = "auto", int Speed = 100)
+{
+    public static readonly string[] Speakers = ["auto", "Vivian", "Serena", "Uncle_Fu", "Dylan",
+        "Eric", "Ryan", "Aiden", "Ono_Anna", "Sohee"];
+    public SpeechOptions Normalize() => new(
+        Dictation == SpeechPack.QwenAsr ? Dictation : SpeechPack.XAsr,
+        Reading == SpeechPack.QwenTts ? Reading : SpeechPack.Melo,
+        Speakers.Contains(Speaker) ? Speaker : "auto", Speed is 75 or 100 or 125 or 150 ? Speed : 100);
+
+    public static string? Language(SpeechPack pack, string target) => target switch
+    {
+        "zh" or "zh-Hant" => "chinese", "en" => "english",
+        _ when pack != SpeechPack.QwenTts => null,
+        "ja" => "japanese", "ko" => "korean", "de" => "german", "fr" => "french",
+        "ru" => "russian", "es" => "spanish", "it" => "italian", "pt" => "portuguese",
+        _ => null
+    };
+    public string Voice(string lang) => Speaker != "auto" ? Speaker.ToLowerInvariant() : lang switch
+    {
+        "chinese" => "vivian", "japanese" => "ono_anna", "korean" => "sohee", _ => "ryan"
+    };
+
+    public static IEnumerable<string> Sentences(string text)
+    {
+        var part = new StringBuilder();
+        foreach (var rune in text.EnumerateRunes())
+        {
+            if (rune.Value == 0) continue;
+            part.Append(rune);
+            if (rune.Value is '。' or '！' or '？' or '!' or '?' or '\n'
+                || (rune.Value == ' ' && part.Length > 1 && part[^2] == '.')
+                || (part.Length >= 84 && (Rune.IsWhiteSpace(rune) || Rune.IsPunctuation(rune) || rune.Value > 0x2fff))
+                || part.Length >= 145)
+            {
+                var item = part.ToString().Trim();
+                if (item.Length > 0) yield return item;
+                part.Clear();
+            }
+        }
+        if (part.ToString().Trim() is { Length: > 0 } last) yield return last;
+    }
+}
+
+public enum SpeechPhase { Loading, Listening, Recognizing, Speaking, Paused, Finished }
+public sealed record SpeechProgress(SpeechPhase Phase, string Text = "", int Seconds = 0);
+
+public interface ISpeechSession : IDisposable
+{
+    Task RunAsync(IProgress<SpeechProgress> progress, CancellationToken token);
+    void StopDictation();
+    void Pause(bool paused);
+}
+
+public interface ISpeechProvider
+{
+    SpeechOptions Options { get; }
+    bool Busy { get; }
+    bool Installed(SpeechPack pack);
+    Task InstallAsync(SpeechPack pack, IProgress<double> progress, CancellationToken token);
+    void Save(SpeechOptions options);
+    ISpeechSession Dictate();
+    ISpeechSession Speak(string text, string targetLanguage);
+    ISpeechSession Preview(SpeechOptions options, bool english);
+}

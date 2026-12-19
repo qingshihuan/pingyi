@@ -176,6 +176,9 @@ public partial class App : Application
 
         var menu = new NativeMenu();
         menu.Add(captureItem);
+        var typeItem = new NativeMenuItem(CaptureUiText.Pick("输入翻译与听写", "Type or dictate"));
+        typeItem.Click += (_, _) => { if (!_isExiting) _captureCoordinator?.OpenInput(_mainShell); };
+        menu.Add(typeItem);
         menu.Add(qrItem);
         menu.Add(showItem);
         menu.Add(updateItem);
@@ -295,7 +298,8 @@ public partial class App : Application
 
     internal bool CanRestartForUpdate =>
         !_isExiting && _services is { IsInitialSetupActive: false, IsRuntimeMaintenance: false }
-        && _captureCoordinator is { IsCapturingScreen: false, HasActiveOperation: false };
+        && !_services.Speech.Busy
+        && _captureCoordinator is { IsCapturingScreen: false, HasActiveOperation: false, HasPendingInput: false };
 
     private async Task CheckForUpdatesAsync(bool userInitiated)
     {

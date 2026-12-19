@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0 — 2026-12-20
+
+- Type or paste text without a screenshot, edit recognized text and translate with Ctrl+Enter. Remote text submissions prompt once per request.
+- Dictate with X-ASR or Qwen3-ASR and read complete translations with MeloTTS or Qwen3-TTS. Optional CPU packs download separately. Audio and transcripts stay in memory.
+- Windows and Ubuntu retain the existing translation model selection, settings and update path. [v0.10.5 without speech](https://github.com/qingshihuan/pingyi/releases/tag/v0.10.5) remains available.
+
 ## 0.10.5 — 2026-12-13
 
 - Choose Qwen3.5 2B Q4 or 0.8B Q4 in the redesigned first-run and local model settings. The selected model, runtime and GPU are verified together. Keep existing model files and API profiles when migrating.

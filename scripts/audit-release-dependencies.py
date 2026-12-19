@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -23,6 +24,10 @@ PROPRIETARY_GPU_TOKENS = (
 )
 NATIVE_SUFFIXES = (".dll", ".dylib", ".pyd", ".so")
 REQUIRED_LICENSE_COMPONENTS = {".net runtime"}
+SPEECH_CPU_RUNTIME = {
+    "onnxruntime.dll": "7f66f939a881baf4f46a2216496798edf4a1429878b646d12674aa62f27d8a25",
+    "libonnxruntime.so": "4b3607aebd1784b26b6f9b20e4bd974c7ab8287043e4d095cb7d2cb40b5e566e",
+}
 
 
 def is_native_binary(path: Path) -> bool:
@@ -38,6 +43,9 @@ def find_forbidden_files(root: Path) -> list[Path]:
 
         relative_parts = tuple(part.lower() for part in path.relative_to(root).parts[:-1])
         filename = path.name.lower()
+        if path.parent == root and filename in SPEECH_CPU_RUNTIME and not path.is_symlink():
+            if hashlib.sha256(path.read_bytes()).hexdigest() == SPEECH_CPU_RUNTIME[filename]:
+                continue
         has_gpu_runtime_name = is_native_binary(path) and (
             any(token in filename for token in PROPRIETARY_GPU_TOKENS)
             or filename in {"libcuda.so", "libcuda.dylib"}
@@ -100,6 +108,8 @@ def validate_licenses(root: Path) -> list[str]:
                 errors.append(f"license text is missing or unexpectedly short: {relative}")
 
     missing = sorted(REQUIRED_LICENSE_COMPONENTS - names)
+    if any((root / filename).exists() for filename in SPEECH_CPU_RUNTIME):
+        missing.extend(sorted({"onnx runtime", "qwentts.cpp", "ggml", "miniaudio"} - names))
     if missing:
         errors.append("required license entries are missing: " + ", ".join(missing))
     all_files = [path for path in root.rglob("*") if path.is_file()]

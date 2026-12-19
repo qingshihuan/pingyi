@@ -4,7 +4,7 @@
 
 A Windows / Ubuntu desktop tool for screenshot recognition, translation, image description and local QR decoding. **Recognition and translation share one current multimodal model.** Image description and prompt reconstruction use the same selection.
 
-[Download the latest Complete edition](https://github.com/qingshihuan/pingyi/releases/latest) · [v0.10.5 changes](CHANGELOG.md#0105--2026-12-13) · [Earlier upgrade guide](docs/releases/v0.10.0.md)
+[Download the dictation release](https://github.com/qingshihuan/pingyi/releases/latest) · [v0.11.0 changes](CHANGELOG.md#0110--2026-12-20) · [v0.10.5 without speech](https://github.com/qingshihuan/pingyi/releases/tag/v0.10.5)
 
 Windows displays raw pixels first and encodes the selected region after selection. See the [capture performance report](docs/CAPTURE_PERFORMANCE.md) for three-monitor measurements, limitations and post-selection timing.
 
@@ -42,6 +42,16 @@ Windows and Ubuntu x64 keep the original launcher. The new version runs from the
 
 Manually configured loopback services that passed both capability tests can use the selected model when discovery returns 404 or 405. Other failures still stop the request. The hidden model count includes local and cloud API profiles.
 
+## Text input, dictation and reading aloud
+
+Use **Preview** in voice settings to hear the selected voice and speed before saving.
+
+Choose **Type / Speak** on the home screen or **Type or dictate** in the tray. Type, paste or edit OCR text. Enter inserts a new line. Ctrl+Enter or **Translate** submits the current text. Editing stops playback and clears the previous translation.
+
+Under **General → Dictation and read-aloud settings** or **Voice** in the result window, download the packs you need and save. Keyboard use requires no speech download. Speech runs locally on CPU. Choose X-ASR 480 ms INT8 (128 MiB, streaming Chinese and English) or Qwen3-ASR 0.6B INT8 (838 MiB, multilingual phrases). For reading, choose MeloTTS (159 MiB, Chinese and English) or Qwen3-TTS 0.6B CustomVoice Q4 (820 MiB, AVX2, nine voices and ten languages). Downloads come from GitHub or, for Qwen3-TTS, Hugging Face. They resume and are verified before installation.
+
+Click **Dictate**, wait for **Listening**, then speak into your default microphone. **Finish** inserts at the caret or replaces the selection. Escape cancels. Sessions stop after silence or 60 seconds. Check the text before translating. Remote translation requires separate approval each time and only sends text. No audio, transcript or translation history is saved. Use **Read** on complete translations to play, pause, resume or stop. Changing Qwen3-TTS playback speed also changes pitch. Ubuntu needs PulseAudio compatibility or ALSA.
+
 ## Capture and privacy
 
 Home and runtime details update automatically after configuration saves and check local model state every two seconds while visible. API “Verified” means saved image/text capability evidence, not a live connectivity or quota check. Status refresh does not call APIs, download or start models, or overwrite setting drafts.
@@ -65,6 +75,8 @@ Schema 16 preserves service IDs, destination-scoped keys, language and shortcuts
 The current Complete edition retains its existing data directories (`%LOCALAPPDATA%/PingYiComplete` or XDG `pingyi-complete`); historical Standard data stays in its separate directory and is not automatically merged. Exit the app and back up configuration and secrets before upgrading. `PINGYI_CONFIG_DIR` can isolate a development test session without using your normal configuration.
 
 ## Build and verify
+
+The packaging scripts build native speech libraries with Python 3.12+, CMake and a C/C++ compiler. For a local debug build run `python scripts/build-speech.py src/PingYi.App/bin/Debug/net10.0` after building. The script checks the pinned source digests.
 
 .NET 10 SDK is required. Python is needed only for development/release checks, not application inference.
 

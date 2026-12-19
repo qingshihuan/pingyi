@@ -20,11 +20,11 @@ public partial class ResultWindow : Window
         InitializeComponent();
         InitializeAutomaticControls();
         UiText.Attach(this);
-        KeyDown += (_, e) => { if (e.Key == Key.Escape && PinButton.IsChecked != true) Dismiss(); };
+        InitializeSpeech();
         Closing += (_, e) =>
         {
             if (_allowClose) return;
-            e.Cancel = true; Hide(); Dismissed?.Invoke(this);
+            e.Cancel = true; Dismiss();
         };
         Opened += (_, _) => ClampToScreen();
     }
@@ -45,18 +45,19 @@ public partial class ResultWindow : Window
         Activate(); Dispatcher.UIThread.Post(ClampToScreen, DispatcherPriority.Loaded);
     }
     public void HideTemporarily() => Hide();
-    public void ClosePermanently() { _allowClose = true; Close(); }
+    public void ClosePermanently() { StopSpeech(); _allowClose = true; Close(); }
     public void SetLoading(string status, string privacy)
     {
         _incomplete = false;
         ClearQrResults();
-        SetStatusVisual(status, "SecondaryTextBrush", "BrandBrush", true);
-        PrivacyText.Text = privacy; SourceTextBox.Text = string.Empty; TranslationTextBox.Text = string.Empty;
+        ResetSpeech();
+        PrivacyText.Text = privacy; SetOriginal(""); TranslationTextBox.Text = string.Empty;
         RepairButton.IsVisible = false;
+        SetStatusVisual(status, "SecondaryTextBrush", "BrandBrush", true);
     }
     public void SetSource(OcrResult result, string providerName)
     {
-        SourceTextBox.Text = result.PlainText;
+        SetOriginal(result.PlainText);
         if (result.IsTruncated)
         {
             TranslationTextBox.Text = string.Empty;
@@ -69,6 +70,9 @@ public partial class ResultWindow : Window
     }
     public void SetTranslation(TranslationResult result, string providerName)
     {
+        StopSpeech();
+        _spokenResult = result.IsTruncated || string.IsNullOrWhiteSpace(result.Text) ? null : result;
+        _dirty &= result.IsTruncated;
         TranslationTextBox.Text = result.Text;
         if (result.IsTruncated)
         {
@@ -86,10 +90,11 @@ public partial class ResultWindow : Window
     }
     public void SetError(string message, bool keepSource = false)
     {
-        SetStatusVisual(message, "DangerTextBrush", "DangerBrush", false);
-        if (!keepSource) SourceTextBox.Text = string.Empty;
+        _spokenResult = null;
+        if (!keepSource) SetOriginal("");
         TranslationTextBox.Text = keepSource ? UiText.T("翻译暂不可用，可复制上方原文或重新处理。") : string.Empty;
         RepairButton.IsVisible = true;
+        SetStatusVisual(message, "DangerTextBrush", "DangerBrush", false);
     }
     private async void CopySourceButton_OnClick(object? sender, RoutedEventArgs e) =>
         await CopyAsync(SourceTextBox.Text ?? string.Empty, "原文已复制");
@@ -114,13 +119,13 @@ public partial class ResultWindow : Window
         var button = sender as Button;
         if (button is not null) button.IsEnabled = false;
         try { if (RetryRequested is not null) await RetryRequested.Invoke(); }
-        finally { if (button is not null) button.IsEnabled = !ProcessingProgress.IsVisible; }
+        finally { RefreshSpeech(); }
     }
     private void PinButton_OnClick(object? sender, RoutedEventArgs e)
     { Topmost = PinButton.IsChecked == true; PinButtonLabel.Text = UiText.T(Topmost ? "已固定" : "固定"); }
     private void CloseButton_OnClick(object? sender, RoutedEventArgs e) => Dismiss();
     private void RepairButton_OnClick(object? sender, RoutedEventArgs e) => OpenSettingsRequested?.Invoke();
-    private void Dismiss() { Hide(); Dismissed?.Invoke(this); }
+    private void Dismiss() { StopSpeech(); Hide(); Dismissed?.Invoke(this); ClearDraft(); }
     private void SetStatusVisual(string message, string foregroundKey, string indicatorKey, bool isProcessing)
     {
         StatusText.Text = UiText.T(message);
@@ -131,6 +136,7 @@ public partial class ResultWindow : Window
         // A manual task change cancels/supersedes the current operation on the same screenshot.
         ImageActionPanel.IsEnabled = true;
         RetryButton.IsEnabled = !isProcessing;
+        RefreshSpeech();
     }
     private void ClampToScreen()
     {

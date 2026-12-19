@@ -13,6 +13,11 @@ class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        if (args is [SpeechWorker.Switch])
+        {
+            Environment.ExitCode = SpeechWorker.MainLoop();
+            return;
+        }
         var updates = DesktopUpdates.ForPublishedApp();
         if (updates is not null && !args.Contains("--update-failed") &&
             !args.Any(a => a.StartsWith(DesktopUpdates.ActivationPrefix, StringComparison.Ordinal)) &&

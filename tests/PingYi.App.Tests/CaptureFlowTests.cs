@@ -51,6 +51,7 @@ public sealed class CaptureFlowTests
     private sealed class Backend : HttpMessageHandler
     {
         public int Posts, Gets, TruncateAt;
+        public bool WithImage;
         public HttpStatusCode ListStatus = HttpStatusCode.OK;
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
@@ -60,6 +61,7 @@ public sealed class CaptureFlowTests
                 return Task.FromResult(new HttpResponseMessage(ListStatus)
                     { Content = new StringContent("{\"data\":[{\"id\":\"fixture\"}]}") });
             }
+            WithImage |= request.Content?.ReadAsStringAsync(token).GetAwaiter().GetResult().Contains("image_url") == true;
             var cut = ++Posts == TruncateAt;
             var message = request.RequestUri!.AbsolutePath.EndsWith("/responses", StringComparison.Ordinal)
                 ? cut ? """{"incomplete_details":{"reason":"max_output_tokens"},"output_text":"sample"}"""
@@ -81,6 +83,54 @@ public sealed class CaptureFlowTests
         public Task<string?> GetAsync(string key, CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
         public Task SetAsync(string key, string value, CancellationToken cancellationToken = default) => throw new InvalidOperationException();
         public Task DeleteAsync(string key, CancellationToken cancellationToken = default) => throw new InvalidOperationException();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task Input_only_never_captures_and_does_not_reuse_remote_screenshot_grants(bool remote, bool approve)
+    {
+        var config = Environment.GetEnvironmentVariable("PINGYI_CONFIG_DIR");
+        var models = Environment.GetEnvironmentVariable("PINGYI_MODEL_DIR");
+        var root = Directory.CreateTempSubdirectory("pingyi-input-");
+        try
+        {
+            Environment.SetEnvironmentVariable("PINGYI_CONFIG_DIR", root.FullName);
+            Environment.SetEnvironmentVariable("PINGYI_MODEL_DIR", Path.Combine(root.FullName, "models"));
+            var stub = new Stub();
+            var backend = new Backend();
+            var capture = new Capture();
+            await using var services = new AppServices(new AppDataPaths(), stub, stub, Configuration(remote), stub, capture,
+                new SkiaImageCropper(), new HttpClient(), capture, backend);
+            await using var coordinator = new CaptureCoordinator(services);
+            coordinator.OpenInput(null);
+            var window = Assert.IsType<ResultWindow>(coordinator.CurrentInput);
+            var original = window.FindControl<TextBox>("SourceTextBox")!;
+            original.Text = "input test";
+            Assert.True(coordinator.HasPendingInput);
+            window.FindControl<Button>("TranslateInputButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (remote)
+            {
+                Assert.Equal(0, backend.Posts);
+                var dialog = Assert.Single(window.OwnedWindows.OfType<AutomaticConsentWindow>());
+                Assert.False(dialog.RememberButton.IsVisible);
+                (approve ? dialog.ConfirmButton : dialog.CancelButton).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+            for (int i = 0; i < 100 && coordinator.HasActiveOperation; i++) await Task.Delay(10);
+            Assert.False(coordinator.HasActiveOperation);
+            Assert.Equal(0, capture.Decodes);
+            Assert.False(backend.WithImage);
+            Assert.Equal(remote && !approve ? 0 : 1, backend.Posts);
+            Assert.Equal("input test", original.Text);
+            if (!remote || approve) Assert.Equal("sample", window.FindControl<TextBox>("TranslationTextBox")!.Text);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("PINGYI_CONFIG_DIR", config);
+            Environment.SetEnvironmentVariable("PINGYI_MODEL_DIR", models);
+            root.Delete(true);
+        }
     }
 
     private static async Task Run(AppSettings settings, Capture capture, Backend backend, Action<ResultWindow, List<string>> check)

@@ -68,17 +68,23 @@ public sealed partial class CaptureCoordinator
         window.SetSource(result, label);
         if (result.IsTruncated) return;
         _ocrRetryCache.Remember(image, settings, result, label);
+        await TranslateCurrentAsync(operation, window, settings, translator, result.PlainText, result.DetectedLanguage, image);
+    }
+
+    private async Task TranslateCurrentAsync(OperationContext operation, ResultWindow window, AppSettings settings,
+        ITranslationProvider translator, string original, string? detected, ImageFrame? image = null)
+    {
         try
         {
             var route = TextProcessing.ResolveTranslationLanguages(settings.SourceLanguage, settings.TargetLanguage,
-                result.DetectedLanguage, result.PlainText, translator.Metadata.SupportedLanguages.Count > 2);
-            var request = new TranslationRequest(result.PlainText, route.SourceLanguage, route.TargetLanguage);
+                detected, original, translator.Metadata.SupportedLanguages.Count > 2);
+            var request = new TranslationRequest(original, route.SourceLanguage, route.TargetLanguage);
             TranslationResult translated;
             using (CaptureTiming.Current?.Measure("translation"))
                 translated = await WithTimeoutAsync(token => translator.TranslateAsync(request, token), TranslationTimeout,
                     operation.Token, "translation_timeout", "翻译等待超时，请重试。");
             EnsureCurrent(operation);
-            if (!translated.IsTruncated) _ocrRetryCache.MarkTranslationComplete(image);
+            if (image != null && !translated.IsTruncated) _ocrRetryCache.MarkTranslationComplete(image);
             window.SetTranslation(translated, translator.Metadata.DisplayName);
 
         }
