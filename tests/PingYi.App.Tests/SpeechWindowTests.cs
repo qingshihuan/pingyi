@@ -36,6 +36,7 @@ public sealed class SpeechWindowTests
         public bool HasSavedOptions => false;
         public SpeechPackInfo Inspect(SpeechPack pack) => new(true, 1, 0);
         public bool Busy => false;
+        public event EventHandler? DictationStatusChanged { add { } remove { } }
         public bool Installed(SpeechPack pack) => true;
         public Task InstallAsync(SpeechPack pack, IProgress<double> progress, CancellationToken token) =>
             throw new InvalidOperationException();

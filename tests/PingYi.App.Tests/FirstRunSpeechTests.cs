@@ -24,6 +24,9 @@ public sealed class FirstRunSpeechTests
         public SpeechOptions Options { get; set; } = new();
         public bool HasSavedOptions { get; set; }
         public bool Busy => false;
+        public event EventHandler? DictationStatusChanged { add { } remove { } }
+        public SpeechPack? InstallingPack { get; set; }
+        public DictationActivity? ActiveDictation { get; set; }
         public HashSet<SpeechPack> InstalledPacks { get; } = [];
         public List<SpeechPack> Downloads { get; } = [];
         public int Saves;
@@ -53,6 +56,29 @@ public sealed class FirstRunSpeechTests
         public ISpeechSession Dictate() => throw new InvalidOperationException();
         public ISpeechSession Speak(string text, string targetLanguage) => throw new InvalidOperationException();
         public ISpeechSession Preview(SpeechOptions options, bool english) => throw new InvalidOperationException();
+    }
+
+    [Fact]
+    public void Dictation_does_not_mistake_tts_downloads_for_dictation_and_exposes_no_transcripts()
+    {
+        var service = new FakeSpeech { InstallingPack = SpeechPack.Melo };
+        service.InstalledPacks.Add(SpeechPack.Melo);
+        Assert.Equal("dictation-missing", DictationStatus.Inspect(service).Readiness.Reason);
+        service.InstallingPack = SpeechPack.QwenAsr;
+        Assert.Equal("dictation-installing", DictationStatus.Inspect(service).Readiness.Reason);
+        Assert.Equal(SpeechPack.QwenAsr, DictationStatus.Inspect(service).Pack);
+        service.InstallingPack = null;
+        foreach (var (phase, reason) in new[] { (SpeechPhase.Loading, "dictation-loading"),
+            (SpeechPhase.Listening, "dictation-listening"), (SpeechPhase.Recognizing, "dictation-recognizing") })
+        {
+            service.ActiveDictation = new(SpeechPack.XAsr, phase);
+            var status = DictationStatus.Inspect(service);
+            Assert.Equal(ModeReadinessState.InProgress, status.Readiness.State);
+            Assert.Equal(reason, status.Readiness.Reason);
+        }
+        service.ActiveDictation = null;
+        service.InstalledPacks.Add(SpeechPack.XAsr);
+        Assert.True(DictationStatus.Inspect(service).Readiness.IsReady);
     }
 
     private static void Click(Button button)
@@ -142,7 +168,7 @@ public sealed class FirstRunSpeechTests
             Assert.Contains("287 MiB", apply.Content!.ToString()!);
             Click(window.FindControl<Button>("ApplyRecommendation")!);
             Render(window, "speech-setup-fast");
-            Assert.Contains("1658 MiB", apply.Content!.ToString()!);
+            Assert.Contains("1761 MiB", apply.Content!.ToString()!);
             window.KeyPress(Key.Escape, RawInputModifiers.None, default, null);
             Assert.False(window.IsVisible);
             Assert.Empty(speech.Downloads);
@@ -289,7 +315,7 @@ public sealed class FirstRunSpeechTests
             Assert.Equal("Save and start", apply.Content);
             asr.SelectedIndex = 1;
             Render(window, "speech-setup-english-no-avx");
-            Assert.Contains("838 MiB", apply.Content!.ToString()!);
+            Assert.Contains("941 MiB", apply.Content!.ToString()!);
             Click(apply);
             await window.OperationTask;
             Assert.Equal([SpeechPack.QwenAsr], speech.Downloads);

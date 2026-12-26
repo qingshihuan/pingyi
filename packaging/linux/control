@@ -8,5 +8,6 @@ Depends: libglib2.0-0 | libglib2.0-0t64, xdg-desktop-portal, libc6, libx11-6, li
 Recommends: libsecret-tools, libpulse0, libasound2 | libasound2t64, xdg-desktop-portal-gnome | xdg-desktop-portal-gtk | xdg-desktop-portal-kde
 Description: Screenshot OCR and translation with optional offline speech
  Screen Insight translates selected screen regions and typed text, describes
- images and decodes QR codes. After translation setup, choose optional local
- dictation and read-aloud models or skip speech and configure it later.
+ images and decodes QR codes. Configure optional offline dictation and
+ read-aloud models and check dictation status from the home screen.
+ Model downloads resume across ModelScope and Hugging Face.

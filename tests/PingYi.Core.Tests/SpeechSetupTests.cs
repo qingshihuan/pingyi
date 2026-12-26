@@ -74,6 +74,27 @@ public sealed class SpeechSetupTests
     }
 
     [Fact]
+    public async Task Speech_status_notifies_on_dictation_install_and_cancel_but_not_tts_install()
+    {
+        var root = Directory.CreateTempSubdirectory("pingyi-dictation-state-");
+        try
+        {
+            var service = new SpeechProvider(root.FullName, root.FullName);
+            var states = new List<string>();
+            service.DictationStatusChanged += (_, _) => states.Add(DictationStatus.Inspect(service).Readiness.Reason);
+            using var stop = new CancellationTokenSource();
+            stop.Cancel();
+            foreach (var pack in new[] { SpeechPack.Melo, SpeechPack.XAsr })
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                    service.InstallAsync(pack, new Progress<double>(), stop.Token));
+            Assert.False(service.Busy);
+            service.Save(new SpeechOptions { DictationEnabled = false });
+            Assert.Equal(["dictation-installing", "dictation-missing", "dictation-disabled"], states);
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Fact]
     public void A_resumable_asset_reduces_the_download_without_being_treated_as_installed()
     {
         var root = Directory.CreateTempSubdirectory("pingyi-download-estimate-");

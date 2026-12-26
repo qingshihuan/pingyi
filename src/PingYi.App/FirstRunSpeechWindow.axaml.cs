@@ -199,7 +199,8 @@ internal sealed partial class FirstRunSpeechWindow : Window
                     InstallProgress.Value = (index + fraction) / missing.Length;
                     Hint.Text = step + (fraction >= .95
                         ? Pick($"正在校验并安装 {current}…", $"Verifying and installing {current}…")
-                        : Pick($"正在下载 {current}  {fraction / .95:P0}", $"Downloading {current}  {fraction / .95:P0}"));
+                        : Pick($"正在下载 {current}  {fraction / .95:P0}", $"Downloading {current}  {fraction / .95:P0}")
+                          + " · " + SpeechPackText.Source(_speech));
                 });
                 await _speech.InstallAsync(pack, progress, token);
                 token.ThrowIfCancellationRequested();

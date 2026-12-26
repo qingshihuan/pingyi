@@ -68,7 +68,8 @@ public partial class SettingsWindow
     private void RefreshLocalSelection(bool retainMessage = false)
     {
         var model = LocalModels.SelectedModel;
-        ManagedModelSummaryText.Text = $"{model.LocalizedDisplayName}\n{model.Quantization}  ·  {model.License}\n{model.LocalizedHardwareHint}";
+        ManagedModelSummaryText.Text = $"{model.LocalizedDisplayName}\n{model.Quantization}  ·  {model.License}\n{model.LocalizedHardwareHint}\n"
+            + Pick("优先从魔搭下载，超时或持续低速时自动切换到 Hugging Face。", "ModelScope first, then Hugging Face on timeout or sustained slow speeds.");
         AutomaticLocalSetupButton.Content = LocalModels.ActionLabel;
         AutomationProperties.SetName(AutomaticLocalSetupButton, LocalModels.ActionLabel);
         if (!retainMessage && _managedModelOperation is null)

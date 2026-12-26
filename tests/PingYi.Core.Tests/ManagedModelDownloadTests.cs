@@ -26,7 +26,7 @@ public sealed class ManagedModelDownloadTests : IDisposable
     private async Task Download(Func<long?, HttpResponseMessage> send)
     {
         using var client = new HttpClient(new Handler(send));
-        await ManagedModelService.DownloadFileAsync(client, new Uri("https://example.invalid/model"), Destination,
+        await ManagedModelService.DownloadFileAsync(new ModelFileDownloader(client), new Uri("https://example.invalid/model"), null, Destination,
             Expected, 0, Payload.Length, null, CancellationToken.None);
     }
 

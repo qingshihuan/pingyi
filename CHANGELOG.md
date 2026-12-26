@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.2 — 2026-12-27
+
+- Windows and Ubuntu now show **Dictation** on the home screen and in runtime details. Check pack availability and live activity, or open **Voice settings** directly. Refreshing never starts the microphone.
+- Translation and speech downloads try ModelScope first. A 15-second connection or read timeout, an average below 256 KiB/s over 20 seconds, or a download or integrity failure triggers a switch to Hugging Face. Matching files resume across sources and must pass SHA-256 verification.
+- New Qwen3-ASR downloads use six files totaling about 941 MiB. Existing installations remain usable. The app first tries to resume legacy archives on ModelScope. If it switches to separate files, compressed bytes cannot be reused.
+
 ## 0.11.1 — 2026-12-27
 
 - Choose dictation and read-aloud models independently after a verified local or API translation setup. Skip at any time, including during downloads. Existing installations can reopen the wizard from **Model setup**.

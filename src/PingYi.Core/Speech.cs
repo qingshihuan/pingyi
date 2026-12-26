@@ -54,6 +54,7 @@ public sealed record SpeechOptions(SpeechPack Dictation = SpeechPack.XAsr,
 
 public enum SpeechPhase { Loading, Listening, Recognizing, Speaking, Paused, Finished }
 public sealed record SpeechProgress(SpeechPhase Phase, string Text = "", int Seconds = 0);
+public sealed record DictationActivity(SpeechPack Pack, SpeechPhase Phase);
 
 public interface ISpeechSession : IDisposable
 {
@@ -67,6 +68,10 @@ public interface ISpeechProvider
     SpeechOptions Options { get; }
     bool HasSavedOptions { get; }
     bool Busy { get; }
+    SpeechPack? InstallingPack => null;
+    bool UsingHuggingFace => false;
+    DictationActivity? ActiveDictation => null;
+    event EventHandler? DictationStatusChanged;
     SpeechPackInfo Inspect(SpeechPack pack);
     bool Installed(SpeechPack pack);
     Task InstallAsync(SpeechPack pack, IProgress<double> progress, CancellationToken token);

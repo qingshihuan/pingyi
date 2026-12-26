@@ -4,7 +4,7 @@
 
 A Windows / Ubuntu desktop tool for screenshot recognition, translation, image description and local QR decoding. **Recognition and translation share one current multimodal model.** Image description and prompt reconstruction use the same selection.
 
-[Download the dictation release](https://github.com/qingshihuan/pingyi/releases/latest) · [v0.11.1 changes](CHANGELOG.md#0111--2026-12-27) · [v0.10.5 without speech](https://github.com/qingshihuan/pingyi/releases/tag/v0.10.5)
+[Download the dictation release](https://github.com/qingshihuan/pingyi/releases/latest) · [v0.11.2 changes](CHANGELOG.md#0112--2026-12-27) · [v0.10.5 without speech](https://github.com/qingshihuan/pingyi/releases/tag/v0.10.5)
 
 Windows displays raw pixels first and encodes the selected region after selection. See the [capture performance report](docs/CAPTURE_PERFORMANCE.md) for three-monitor measurements, limitations and post-selection timing.
 
@@ -27,6 +27,8 @@ For an existing API, follow these steps.
 Settings has five sections: **Current model, API models, Local models, Hotkeys, General**. Local and cloud API profiles share one editor while retaining their IDs, capability evidence and credential references. Loading settings or fetching a model list does not select a model or start inference. App-owned setup verifies both capabilities before making the model current.
 
 Choose a model in the setup wizard or under **Local models**. **Download and use** retrieves missing components. Existing files can be verified or resumed. Recognition and translation tests must pass before switching. Cancelling keeps the previous configuration and preserves other form drafts.
+
+Translation weights, vision projectors and speech packs use **ModelScope** first. Downloads switch to **Hugging Face** after a 15-second connection or read timeout, an average below 256 KiB/s over a 20-second window, a transfer error or an integrity failure. Identical files resume at the saved offset. If the mirror also fails, the app retries ModelScope once without the speed threshold. Cancel stops all retries and preserves partial files. App and runtime updates have separate sources.
 
 **Runtime & device** defaults to automatic GPU selection with CPU fallback. Saved devices are preserved. **Reset to auto** clears both preferences before applying. **Advanced settings** contains runtime updates, switching, GPU refresh and download relays. See [runtime downloads](docs/RUNTIME_DOWNLOADS.md).
 
@@ -57,13 +59,13 @@ Use **Preview** in voice settings to hear the selected voice and speed before sa
 
 Choose **Type / Speak** on the home screen or **Type or dictate** in the tray. Type, paste or edit OCR text. Enter inserts a new line. Ctrl+Enter or **Translate** submits the current text. Editing stops playback and clears the previous translation.
 
-Under **General → Dictation and read-aloud settings** or **Voice** in the result window, download the packs you need and save. Keyboard use requires no speech download. Speech runs locally on CPU. Choose X-ASR 480 ms INT8 (128 MiB, streaming Chinese and English) or Qwen3-ASR 0.6B INT8 (838 MiB, multilingual phrases). For reading, choose MeloTTS (159 MiB, Chinese and English) or Qwen3-TTS 0.6B CustomVoice Q4 (820 MiB, AVX2, nine voices and ten languages). Downloads come from GitHub or, for Qwen3-TTS, Hugging Face. They resume and are verified before installation.
+Under **General → Dictation and read-aloud settings** or **Voice** in the result window, download the packs you need and save. Keyboard use requires no speech download. Speech runs locally on CPU. Choose X-ASR 480 ms INT8 (128 MiB, streaming Chinese and English) or Qwen3-ASR 0.6B INT8 (941 MiB, multilingual phrases). For reading, choose MeloTTS (159 MiB, Chinese and English) or Qwen3-TTS 0.6B CustomVoice Q4 (820 MiB, AVX2, nine voices and ten languages). All packs are verified before installation. Qwen3-ASR now resumes individual files. Installed packs still work. An unfinished legacy archive resumes on ModelScope first. Switching to separate files cannot reuse compressed bytes.
 
 Click **Dictate**, wait for **Listening**, then speak into your default microphone. **Finish** inserts at the caret or replaces the selection. Escape cancels. Sessions stop after silence or 60 seconds. Check the text before translating. Remote translation requires separate approval each time and only sends text. No audio, transcript or translation history is saved. Use **Read** on complete translations to play, pause, resume or stop. Changing Qwen3-TTS playback speed also changes pitch. Ubuntu needs PulseAudio compatibility or ALSA.
 
 ## Capture and privacy
 
-Home and runtime details update automatically after configuration saves and check local model state every two seconds while visible. API “Verified” means saved image/text capability evidence, not a live connectivity or quota check. Status refresh does not call APIs, download or start models, or overwrite setting drafts.
+The **Dictation** card shows the selected pack’s readiness, resumable downloads and active dictation. Open **View details → Voice settings** to configure it. Home and runtime details check local state every two seconds while visible without opening the microphone. API “Verified” means saved image/text capability evidence, not a live connectivity or quota check. Status refresh does not call APIs, download or start models, or overwrite setting drafts.
 
 Use the main capture button, `Ctrl+Alt+D` on Windows, or `Ctrl+Shift+D` on Linux X11. Hotkeys can be recorded or edited under Hotkeys. Wayland uses the system screenshot portal and requires a desktop-managed global shortcut; see [Linux capture](docs/LINUX_CAPTURE.md).
 

@@ -5,6 +5,9 @@ namespace PingYi.App;
 
 internal static class SpeechPackText
 {
+    internal static string Source(ISpeechProvider provider) => provider.UsingHuggingFace
+        ? "Hugging Face" : Pick("魔搭", "ModelScope");
+
     internal static string Size(long bytes) => bytes is > 0 and < 1048576 ? "<1 MiB"
         : FormattableString.Invariant($"{bytes / 1048576d:0} MiB");
 

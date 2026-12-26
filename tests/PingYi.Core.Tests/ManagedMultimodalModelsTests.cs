@@ -17,6 +17,14 @@ public sealed class ManagedMultimodalModelsTests
             Assert.Matches("^[0-9a-f]{40}$", model.Revision);
             Assert.Equal("modelscope.cn", model.BuildDownloadUri(model.ModelFile).Host);
             Assert.Equal("https", model.BuildDownloadUri(model.ModelFile).Scheme);
+            Assert.Matches("^[0-9a-f]{40}$", model.HuggingFaceRevision);
+            foreach (var file in new[] { model.ModelFile, model.ProjectorFile })
+            {
+                var mirror = model.BuildFallbackUri(file);
+                Assert.Equal("huggingface.co", mirror.Host);
+                Assert.Equal("https", mirror.Scheme);
+                Assert.EndsWith("/resolve/" + model.HuggingFaceRevision + "/" + file.FileName, mirror.AbsolutePath);
+            }
             if (model.Id == "qwen35-08b-q4")
             {
                 Assert.Equal(532_517_120, model.ModelFile.Size);

@@ -134,9 +134,9 @@ internal sealed class SpeechOptionsWindow : Window
             button.Content = installed ? Pick("已安装", "Installed") : Pick("下载", "Download");
             button.IsEnabled = !installed && (button == _asrInstall ? _asr.IsEnabled : _tts.IsEnabled);
         }
-        _status.Text = Tts == SpeechPack.QwenTts
-            ? Pick("Qwen3-TTS 来自 Hugging Face，需要 AVX2。听写包来自 GitHub。", "Qwen3-TTS uses Hugging Face and needs AVX2. Dictation uses GitHub.")
-            : Pick("下载源为 GitHub。MeloTTS 支持中文和英语。", "Downloads from GitHub. MeloTTS supports Chinese and English.");
+        _status.Text = Pick("优先从魔搭下载，超时或持续低速时自动切换到 Hugging Face。", "Downloads use ModelScope first and switch to Hugging Face on timeout or sustained slow speeds.")
+            + (Tts == SpeechPack.QwenTts ? Pick("Qwen3-TTS 需要 AVX2。", " Qwen3-TTS requires AVX2.")
+                : Pick("MeloTTS 支持中文和英语。", " MeloTTS supports Chinese and English."));
     }
 
     private async Task PreviewAsync()
@@ -173,7 +173,7 @@ internal sealed class SpeechOptionsWindow : Window
             if (_download != stop || _closed) return;
             _progress.Value = value;
             _status.Text = value >= .95 ? Pick("正在校验并安装…", "Verifying and installing…")
-                : Pick($"正在下载 {value / .95:P0}", $"Downloading {value / .95:P0}");
+                : Pick($"正在下载 {value / .95:P0}", $"Downloading {value / .95:P0}") + " · " + SpeechPackText.Source(_service);
         });
         _status.Text = Pick("正在连接下载源…", "Connecting…");
         string status;

@@ -53,12 +53,19 @@ public sealed class SpeechTests
             if (packages.Installed(pack)) continue;
             var folder = packages.Folder(pack);
             Directory.CreateDirectory(Path.GetDirectoryName(folder)!);
+            if (pack == SpeechPack.QwenAsr)
+            {
+                File.Copy(Path.Combine(assets, "qwen-asr.tar.bz2"),
+                    folder + "." + SpeechPackage.LegacyAsrHash[..12] + ".part", true);
+                await packages.InstallAsync(pack, new Progress<double>(), CancellationToken.None);
+                Assert.True(packages.Installed(pack));
+                continue;
+            }
             foreach (var asset in SpeechPackage.Get(pack).Assets)
             {
                 var name = pack switch
                 {
                     SpeechPack.XAsr => "x.tar.bz2",
-                    SpeechPack.QwenAsr => "qwen-asr.tar.bz2",
                     _ => Path.GetFileName(asset.Url)
                 };
                 var file = Path.Combine(assets, name);

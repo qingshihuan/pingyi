@@ -8,7 +8,9 @@ internal sealed record RuntimeStatusSnapshot(AppSettings Settings, ModeReadiness
 {
     public static RuntimeStatusSnapshot Unknown { get; } = new(new AppSettings(), ModeReadiness.Unknown,
         ModeReadiness.Unknown, ModeReadiness.Unknown, null, null, null);
-    internal bool SameState(RuntimeStatusSnapshot other) => Settings == other.Settings && Current == other.Current &&
+    internal DictationStatus Dictation { get; init; } = DictationStatus.Unknown;
+    internal bool SameState(RuntimeStatusSnapshot other) => Dictation == other.Dictation && SameModels(other);
+    internal bool SameModels(RuntimeStatusSnapshot other) => Settings == other.Settings && Current == other.Current &&
         Basic == other.Basic && Api == other.Api && Model == other.Model && Runtime == other.Runtime;
 }
 
@@ -26,7 +28,8 @@ public sealed partial class AppServices
             var settings = Settings;
             var model = ManagedModels.InspectForStatus(settings);
             if (!force && _lastStatus is { CheckedAt: { } checkedAt } cached && cached.Settings == settings &&
-                cached.Model == model && DateTimeOffset.UtcNow - checkedAt < TimeSpan.FromSeconds(5)) return cached;
+                cached.Model == model && DateTimeOffset.UtcNow - checkedAt < TimeSpan.FromSeconds(5))
+                return cached with { Dictation = DictationStatus.Inspect(Speech) };
             InstalledRuntime? runtime = null;
             try { runtime = await ManagedModels.Runtimes.RecommendedInstalledAsync(model.RunningBackend ?? settings.ManagedRuntimeBackend, settings.ManagedRuntimeDevice, token); }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
@@ -35,7 +38,8 @@ public sealed partial class AppServices
                 RuntimePolicy.HasConfiguredManagedRuntime(settings), model.FilesPresent, runtime is not null, model.Running, null));
             var api = ModeReadinessPolicy.Api(settings);
             var current = ModeReadinessPolicy.Current(settings, local);
-            var snapshot = new RuntimeStatusSnapshot(settings, current, local, api, model, runtime, DateTimeOffset.UtcNow);
+            var snapshot = new RuntimeStatusSnapshot(settings, current, local, api, model, runtime, DateTimeOffset.UtcNow)
+                { Dictation = DictationStatus.Inspect(Speech) };
             if (Settings == settings) _lastStatus = snapshot;
             return snapshot;
         }

@@ -34,7 +34,13 @@ public partial class MainWindow : Window, IMainWindowShell
             () => services.IsInitialSetupActive || services.IsShuttingDown);
         EventHandler changed = (_, _) => Dispatcher.UIThread.Post(() => _ = RefreshDashboardAsync(force: true));
         services.RuntimeStatusChanged += changed;
-        Closed += (_, _) => services.RuntimeStatusChanged -= changed;
+        EventHandler speechChanged = (_, _) => Dispatcher.UIThread.Post(() => _ = RefreshDashboardAsync());
+        services.Speech.DictationStatusChanged += speechChanged;
+        Closed += (_, _) =>
+        {
+            services.RuntimeStatusChanged -= changed;
+            services.Speech.DictationStatusChanged -= speechChanged;
+        };
         LoadSettings();
         Opened += async (_, _) => { await ShowInitialSetupAsync(); await RefreshDashboardAsync(); };
         Activated += async (_, _) => await RefreshSettingsFromStoreAsync();
@@ -103,10 +109,12 @@ public partial class MainWindow : Window, IMainWindowShell
                 var snapshot = await read(token, force);
                 if (_statusClosed) return;
                 if (snapshot.Settings != settings()) continue;
-                if (force || !_runtimeStatusSnapshot.SameState(snapshot) || _runtimeStatusSnapshot.CheckedAt is null)
+                if (force || !_runtimeStatusSnapshot.SameModels(snapshot) || _runtimeStatusSnapshot.CheckedAt is null)
                 {
                     LoadSettings(); RenderRuntimeStatus(snapshot); RenderPipelineStatus(snapshot);
                 }
+                else if (_runtimeStatusSnapshot.Dictation != snapshot.Dictation)
+                    RenderRuntimeStatus(snapshot);
                 return;
             }
         }

@@ -1,6 +1,6 @@
 # Third-party notices
 
-Screen Insight (截屏释义, formerly PingYi) is MIT licensed. This notice covers v0.11.1. Earlier releases have their own package manifests.
+Screen Insight (截屏释义, formerly PingYi) is MIT licensed. This notice covers v0.11.2. Earlier releases have their own package manifests.
 
 
 ## Shipped components
@@ -32,11 +32,11 @@ Application updates use the GitHub Releases API and the existing .NET archive an
 
 The optional first-run speech setup uses the same four voice packs and existing download manifest. Recommendations reuse the verified translation device and local CPU and memory information from .NET, Windows or Linux. Hardware information remains on the device. This change adds no libraries or bundled model weights.
 
-Speech weights are optional downloads. [X-ASR](https://huggingface.co/GilgameshWind/X-ASR-zh-en) and [Qwen3-ASR](https://huggingface.co/Qwen/Qwen3-ASR-0.6B) use Apache-2.0. [MeloTTS](https://github.com/myshell-ai/MeloTTS) supplies an MIT license. The app retrieves the converted ASR and MeloTTS archives from [sherpa-onnx releases](https://github.com/k2-fsa/sherpa-onnx/releases). [Qwen3-TTS CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) uses Apache-2.0. The optional [GGUF conversion](https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF/tree/b7ee2e8c7459c3bea99da23e3d178125a7d1713c) supplies the talker and audio tokenizer. See the [download manifest](src/PingYi.Infrastructure/Speech/SpeechPackages.cs) for URLs, hashes and selected files.
+Speech weights are optional downloads. [X-ASR](https://huggingface.co/GilgameshWind/X-ASR-zh-en) and [Qwen3-ASR](https://huggingface.co/Qwen/Qwen3-ASR-0.6B) use Apache-2.0. [MeloTTS](https://github.com/myshell-ai/MeloTTS) supplies an MIT license. The X-ASR and MeloTTS archives match the original [sherpa-onnx releases](https://github.com/k2-fsa/sherpa-onnx/releases). Qwen3-ASR uses six individually pinned files matching the contents of the original archive. Unfinished downloads from prior versions may still use the original archive format. [Qwen3-TTS CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) uses Apache-2.0. The optional [GGUF conversion](https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF/tree/b7ee2e8c7459c3bea99da23e3d178125a7d1713c) supplies the talker and audio tokenizer. See the [download manifest](src/PingYi.Infrastructure/Speech/SpeechPackages.cs) for URLs, hashes and selected files.
 
 Optional [Qwen3.5 0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) and [2B](https://huggingface.co/Qwen/Qwen3.5-2B) Q4 models use Apache-2.0. The app downloads the selected Unsloth GGUF weights and matching vision projector separately. The 2B Q4 package remains the default for new installations.
 
-Model downloads use pinned ModelScope revisions, expected lengths and SHA-256 values from `ManagedMultimodalModels`. Local models → Model files and source lists the selected package and its license. Model weights and remote service credentials are not included in releases. Users should review the applicable model/service terms. Capability verification is not a quality, performance or legal-use guarantee.
+Translation and speech downloads use pinned ModelScope revisions first and pinned Hugging Face revisions as a fallback. Community mirrors supply only the files. The app checks expected lengths and SHA-256 values from the [translation catalog](src/PingYi.Core/ManagedMultimodalModels.cs) and the [speech catalog](src/PingYi.Infrastructure/Speech/SpeechPackages.cs). Local models → Model files and source lists the selected package and its license. Model weights and remote service credentials are not included in releases. Users should review the applicable model/service terms. Capability verification is not a quality, performance or legal-use guarantee.
 
 Built-in local deployment remains separate from API model management. The unified local/cloud API editor adds no bundled third-party runtime or new dependency; external services retain their own licenses and process ownership.
 

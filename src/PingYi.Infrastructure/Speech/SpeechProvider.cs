@@ -8,9 +8,20 @@ public sealed class SpeechProvider : ISpeechProvider
 {
     private readonly SpeechPackages _packages;
     private readonly string _preferences;
-    private int _installing;
+    private const int Idle = -1;
+    private int _installing = Idle;
+    private volatile bool _usingHuggingFace;
+    private volatile DictationActivity? _activeDictation;
+    public DictationActivity? ActiveDictation => _activeDictation;
+    public bool UsingHuggingFace => _usingHuggingFace;
+    public SpeechPack? InstallingPack => Volatile.Read(ref _installing) switch
+    {
+        Idle => null,
+        var value => (SpeechPack)value
+    };
+    public event EventHandler? DictationStatusChanged;
     private readonly SemaphoreSlim _audio = new(1, 1);
-    public bool Busy => Volatile.Read(ref _installing) != 0 || _audio.CurrentCount == 0;
+    public bool Busy => InstallingPack != null || _audio.CurrentCount == 0;
     public bool HasSavedOptions { get; private set; }
     public SpeechOptions Options { get; private set; } = new();
 
@@ -49,6 +60,7 @@ public sealed class SpeechProvider : ISpeechProvider
         File.Move(temp, _preferences, true);
         Options = next;
         HasSavedOptions = true;
+        DictationStatusChanged?.Invoke(this, EventArgs.Empty);
     }
     public bool Installed(SpeechPack pack) => _packages.Installed(pack);
     public SpeechPackInfo Inspect(SpeechPack pack) => _packages.Inspect(pack) with
@@ -56,12 +68,31 @@ public sealed class SpeechProvider : ISpeechProvider
 
     public async Task InstallAsync(SpeechPack pack, IProgress<double> progress, CancellationToken token)
     {
-        if (Interlocked.Exchange(ref _installing, 1) != 0) throw new InvalidOperationException();
-        try { await Task.Run(() => _packages.InstallAsync(pack, progress, token), token); }
-        finally { Volatile.Write(ref _installing, 0); }
+        if (Interlocked.CompareExchange(ref _installing, (int)pack, Idle) != Idle) throw new InvalidOperationException();
+        var dictation = pack is SpeechPack.XAsr or SpeechPack.QwenAsr;
+        try
+        {
+            if (dictation) DictationStatusChanged?.Invoke(this, EventArgs.Empty);
+            await Task.Run(() => _packages.InstallAsync(pack, progress, token, mirror => _usingHuggingFace = mirror), token);
+        }
+        finally
+        {
+            _usingHuggingFace = false;
+            Volatile.Write(ref _installing, Idle);
+            if (dictation) DictationStatusChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
-    public ISpeechSession Dictate() => new SpeechSession(_audio, Options.Dictation, Options, "", "");
+    public ISpeechSession Dictate()
+    {
+        var options = Options;
+        return new SpeechSession(_audio, options.Dictation, options, "", "", phase =>
+        {
+            if (_activeDictation?.Phase == phase) return;
+            _activeDictation = phase is { } value ? new(options.Dictation, value) : null;
+            DictationStatusChanged?.Invoke(this, EventArgs.Empty);
+        });
+    }
     public ISpeechSession Speak(string text, string targetLanguage) =>
         new SpeechSession(_audio, Options.Reading, Options, text, targetLanguage);
     public ISpeechSession Preview(SpeechOptions options, bool english)
@@ -76,7 +107,7 @@ public sealed class SpeechProvider : ISpeechProvider
 // Use inherited pipes, no sockets, files or command-line content. Native errors
 // can include words from the source. Never relay them to logs or error dialogs.
 internal sealed class SpeechSession(SemaphoreSlim audio, SpeechPack pack, SpeechOptions settings,
-    string text, string target) : ISpeechSession
+    string text, string target, Action<SpeechPhase?>? dictationPhase = null) : ISpeechSession
 {
     private readonly CancellationTokenSource _stop = new();
     private Stream? _commands;
@@ -100,8 +131,16 @@ internal sealed class SpeechSession(SemaphoreSlim audio, SpeechPack pack, Speech
     {
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(token, _stop.Token);
         if (!await audio.WaitAsync(TimeSpan.FromSeconds(2), cancel.Token)) throw new InvalidOperationException();
-        try { await RunWorker(progress, cancel); }
-        finally { audio.Release(); }
+        try
+        {
+            dictationPhase?.Invoke(SpeechPhase.Loading);
+            await RunWorker(progress, cancel);
+        }
+        finally
+        {
+            try { dictationPhase?.Invoke(null); }
+            finally { audio.Release(); }
+        }
     }
 
     private async Task RunWorker(IProgress<SpeechProgress> progress, CancellationTokenSource cancel)
@@ -137,6 +176,7 @@ internal sealed class SpeechSession(SemaphoreSlim audio, SpeechPack pack, Speech
                 if (!Enum.IsDefined(state)) throw new InvalidDataException();
                 var update = new SpeechProgress(state, reader.ReadString(), reader.ReadInt32());
                 cancel.Token.ThrowIfCancellationRequested();
+                if (state is SpeechPhase.Listening or SpeechPhase.Recognizing) dictationPhase?.Invoke(state);
                 progress.Report(update);
                 if (state == SpeechPhase.Finished) break;
             }

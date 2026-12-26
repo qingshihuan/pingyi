@@ -26,9 +26,12 @@ public partial class SettingsWindow : Window
 
     public SettingsWindow() : this((AppServices?)null) { }
 
-    private async void SpeechOptions_OnClick(object? sender, RoutedEventArgs e)
+    private async void SpeechOptions_OnClick(object? sender, RoutedEventArgs e) => await ShowSpeechSettingsAsync();
+
+    private async Task ShowSpeechSettingsAsync()
     {
-        if (_services != null) await new SpeechOptionsWindow(_services.Speech).ShowDialog(this);
+        if (_services == null) return;
+        await new SpeechOptionsWindow(_services.Speech).ShowDialog(this);
     }
 
     public SettingsWindow(AppServices? services)

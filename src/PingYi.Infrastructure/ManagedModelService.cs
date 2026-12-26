@@ -1,7 +1,5 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.Net;
-using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
 using PingYi.Core;
@@ -56,7 +54,7 @@ public sealed partial class ManagedModelService : IAsyncDisposable
     {
         _paths = paths;
         Runtimes = new RuntimeManager(paths);
-        _downloadClient = new HttpClient
+        _downloadClient = new HttpClient(new SocketsHttpHandler { UseCookies = false })
         {
             Timeout = Timeout.InfiniteTimeSpan
         };
@@ -118,6 +116,7 @@ public sealed partial class ManagedModelService : IAsyncDisposable
             Directory.CreateDirectory(directory);
 
             var files = new[] { model.ModelFile, model.ProjectorFile };
+            var downloader = new ModelFileDownloader(_downloadClient);
             long completedBefore = 0;
             foreach (var file in files)
             {
@@ -135,7 +134,7 @@ public sealed partial class ManagedModelService : IAsyncDisposable
                 }
 
                 await DownloadFileAsync(
-                    _downloadClient, model.BuildDownloadUri(file),
+                    downloader, model.BuildDownloadUri(file), model.BuildFallbackUri(file),
                     destination,
                     file,
                     completedBefore,
@@ -354,7 +353,7 @@ public sealed partial class ManagedModelService : IAsyncDisposable
     }
 
     internal static async Task DownloadFileAsync(
-        HttpClient client, Uri source,
+        ModelFileDownloader downloader, Uri source, Uri? fallback,
         string destination,
         ManagedModelFile expected,
         long completedBefore,
@@ -364,118 +363,25 @@ public sealed partial class ManagedModelService : IAsyncDisposable
     {
         var partial = destination + ".partial";
         var existingLength = File.Exists(partial) ? new FileInfo(partial).Length : 0;
-        if (existingLength >= expected.Size)
-        {
-            if (await IsFileValidAsync(partial, expected, cancellationToken))
+        EnsureFreeDiskSpace(Math.Max(0, expected.Size - existingLength), partial);
+        long lastReport = -1;
+        bool? lastSource = null;
+        await downloader.DownloadAsync(source, fallback, partial, expected.Size, expected.Sha256,
+            (count, mirror) =>
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                File.Move(partial, destination, true);
-                progress?.Report(new ManagedModelProgress("verify", $"已校验 {expected.FileName}",
-                    completedBefore + expected.Size, packageSize));
-                return;
-            }
-            File.Delete(partial);
-            existingLength = 0;
-        }
-
-        // Restart once if the server rejects the offset or sends a mismatched range.
-        using var response = await OpenModelDownloadAsync(client, source, existingLength, expected.Size, cancellationToken);
-        var append = existingLength > 0 && response.StatusCode == HttpStatusCode.PartialContent;
-        EnsureFreeDiskSpace(expected.Size - existingLength, partial);
-        if (!append) existingLength = 0;
-
-        var mode = append ? FileMode.Append : FileMode.Create;
-        await using (var output = new FileStream(
-                         partial,
-                         mode,
-                         FileAccess.Write,
-                         FileShare.Read,
-                         1024 * 1024,
-                         FileOptions.Asynchronous | FileOptions.SequentialScan))
-        await using (var input = await response.Content.ReadAsStreamAsync(cancellationToken))
-        {
-            var buffer = new byte[1024 * 1024];
-            long downloaded = existingLength;
-            using var idle = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            while (true)
-            {
-                idle.CancelAfter(TimeSpan.FromSeconds(45));
-                int read;
-                try { read = await input.ReadAsync(buffer, idle.Token); }
-                catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-                { throw new IOException("模型下载超时，请重试以继续下载。 / Model download stalled. Retry to resume."); }
-                idle.CancelAfter(Timeout.InfiniteTimeSpan);
-                if (downloaded + read > expected.Size)
-                    throw new InvalidDataException("模型下载超出预期大小。 / Model download exceeded its expected size.");
-                if (read == 0)
-                {
-                    break;
-                }
-
-                await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
-                downloaded += read;
-                progress?.Report(new ManagedModelProgress(
-                    "download",
-                    $"正在下载 {expected.FileName}",
-                    completedBefore + Math.Min(downloaded, expected.Size),
-                    packageSize));
-            }
-        }
-
-        var actualLength = new FileInfo(partial).Length;
-        if (actualLength != expected.Size)
-        {
-            throw new IOException(
-                $"{expected.FileName} 下载长度不完整（{actualLength:N0}/{expected.Size:N0} 字节），可再次点击继续下载。");
-        }
-
-        progress?.Report(new ManagedModelProgress(
-            "verify",
-            $"正在校验 {expected.FileName}…",
-            completedBefore + expected.Size,
-            packageSize,
-            true));
-        if (!await IsFileValidAsync(partial, expected, cancellationToken))
-        {
-            File.Delete(partial);
-            throw new InvalidDataException($"{expected.FileName} 的 SHA-256 不匹配，已移除损坏文件，请重试。");
-        }
-
+                if (mirror == lastSource && count - lastReport < 1048576 && count != expected.Size) return;
+                lastSource = mirror;
+                lastReport = count;
+                var provider = mirror ? "Hugging Face" : "魔搭";
+                var english = mirror ? "Hugging Face" : "ModelScope";
+                progress?.Report(new ManagedModelProgress("download",
+                    $"正在下载 {expected.FileName} · {provider} / Downloading {expected.FileName} · {english}",
+                    completedBefore + count, packageSize));
+            },
+            () => progress?.Report(new ManagedModelProgress("verify", $"正在校验 {expected.FileName}…",
+                completedBefore + expected.Size, packageSize, true)), cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         File.Move(partial, destination, true);
-    }
-
-    private static async Task<HttpResponseMessage> OpenModelDownloadAsync(
-        HttpClient client, Uri source, long offset, long size, CancellationToken token)
-    {
-        while (true)
-        {
-            using var request = new HttpRequestMessage(HttpMethod.Get, source);
-            if (offset > 0) request.Headers.Range = new RangeHeaderValue(offset, null);
-            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-            deadline.CancelAfter(TimeSpan.FromSeconds(45));
-            HttpResponseMessage response;
-            try { response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token); }
-            catch (OperationCanceledException) when (!token.IsCancellationRequested)
-            { throw new IOException("模型下载连接超时，请重试。 / Model download connection timed out."); }
-
-            var status = response.StatusCode;
-            var range = response.Content.Headers.ContentRange;
-            var length = response.Content.Headers.ContentLength;
-            if (status == HttpStatusCode.OK && (length is null || length == size)) return response;
-            if (status == HttpStatusCode.PartialContent && range?.Unit == "bytes" &&
-                range.From == offset && range.To == size - 1 && range.Length == size &&
-                (length is null || length == size - offset)) return response;
-
-            response.Dispose();
-            if (offset > 0 && status is HttpStatusCode.RequestedRangeNotSatisfiable or HttpStatusCode.PartialContent)
-            {
-                offset = 0;
-                continue;
-            }
-            if (status is HttpStatusCode.PartialContent or HttpStatusCode.OK)
-                throw new InvalidDataException("模型下载长度或范围无效。 / Invalid model download range.");
-            throw new HttpRequestException($"模型下载返回 HTTP {(int)status}。", null, status);
-        }
     }
 
     private static async Task<bool> IsFileValidAsync(

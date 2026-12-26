@@ -2,7 +2,9 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using PingYi.Core;
 using PingYi.Infrastructure;
 using Xunit;
@@ -11,6 +13,67 @@ namespace PingYi.App.Tests;
 
 public sealed class FirstRunSpeechFlowTests
 {
+    [AvaloniaFact]
+    public async Task Dictation_refresh_uses_the_selected_pack_without_audio_or_network_and_settings_open_from_details()
+    {
+        using var isolated = new IsolatedProfile();
+        await using var services = await AppServices.CreateAsync();
+        UiText.Configure("zh-CN");
+        var original = services.Settings;
+        var initial = await services.ReadRuntimeStatusAsync(default);
+        Assert.Equal("dictation-missing", initial.Dictation.Readiness.Reason);
+        Assert.False(services.Speech.Busy);
+        Assert.False(services.Speech.HasSavedOptions);
+        var speechRoot = Path.Combine(services.Paths.ModelDirectory, "speech");
+        Assert.False(Directory.Exists(speechRoot));
+        var packs = new SpeechPackages(speechRoot);
+        Directory.CreateDirectory(speechRoot);
+        const SpeechPack pack = SpeechPack.XAsr;
+        var asset = SpeechPackage.Get(pack).Assets.Single();
+        var partial = packs.Folder(pack) + "." + asset.Hash[..12] + ".part";
+        File.WriteAllBytes(partial, [1, 2]);
+        var partialState = await services.ReadRuntimeStatusAsync(default);
+        Assert.Equal("dictation-partial", partialState.Dictation.Readiness.Reason);
+        Assert.False(initial.SameState(partialState));
+        Assert.True(initial.SameModels(partialState));
+        Directory.CreateDirectory(packs.Folder(pack));
+        foreach (var (item, size) in new[] { ("encoder.int8.onnx", 155278641), ("decoder.onnx", 11309084),
+                     ("joiner.int8.onnx", 2581422), ("tokens.txt", 58806) })
+        {
+            using var stub = File.Create(Path.Combine(packs.Folder(pack), item));
+            stub.SetLength(size);
+        }
+        Assert.True((await services.ReadRuntimeStatusAsync(default)).Dictation.Readiness.IsReady);
+        services.Speech.Save(new SpeechOptions { DictationEnabled = false });
+        Assert.Equal("dictation-disabled", (await services.ReadRuntimeStatusAsync(default)).Dictation.Readiness.Reason);
+        services.Speech.Save(new SpeechOptions(SpeechPack.QwenAsr));
+        Assert.Equal("dictation-missing", (await services.ReadRuntimeStatusAsync(default)).Dictation.Readiness.Reason);
+        Assert.False(services.Speech.Busy);
+        Assert.Equal(original, services.Settings);
+
+        var settings = new SettingsWindow(services);
+        try
+        {
+            settings.Show();
+            settings.SelectRuntimeStatus();
+            await settings.RefreshRuntimeStatusAsync(true);
+            var page = settings.FindControl<RuntimeStatusView>("RuntimeStatusPage")!;
+            var card = page.GetLogicalDescendants().OfType<ModeStatusCard>().Single(c => c.ModeId == "dictation");
+            Assert.Equal("dictation-missing", card.State.Reason);
+            Assert.Contains(page.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text?.Contains("Qwen3-ASR") == true);
+            var open = page.GetLogicalDescendants().OfType<Button>().Single(b => b.Content is "语音设置" or "Voice settings");
+            Click(open);
+            await WaitForAsync(() => settings.OwnedWindows.OfType<SpeechOptionsWindow>().Any());
+            var dialog = Assert.Single(settings.OwnedWindows.OfType<SpeechOptionsWindow>());
+            dialog.GetVisualDescendants().OfType<CheckBox>().Single(c => c.Name == "DictationEnabled").IsChecked = false;
+            Click(dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "SaveSpeechOptions"));
+            await WaitForAsync(() => page.Snapshot.Dictation.Readiness.Reason == "dictation-disabled");
+            Assert.True(settings.FindControl<Expander>("RuntimeStatusExpander")!.IsExpanded);
+            Assert.False(services.Speech.Busy);
+        }
+        finally { settings.Close(); }
+    }
+
     private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
     private static async Task WaitForAsync(Func<bool> condition)

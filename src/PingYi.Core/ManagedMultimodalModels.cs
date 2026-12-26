@@ -76,6 +76,7 @@ public sealed record ManagedMultimodalModel(
     string Summary,
     string ModelScopeRepository,
     string Revision,
+    string HuggingFaceRevision,
     string ModelAlias,
     string Quantization,
     string License,
@@ -91,6 +92,9 @@ public sealed record ManagedMultimodalModel(
 
     public Uri BuildDownloadUri(ManagedModelFile file) => new(
         $"https://modelscope.cn/models/{ModelScopeRepository}/resolve/{Revision}/{Uri.EscapeDataString(file.FileName)}");
+
+    public Uri BuildFallbackUri(ManagedModelFile file) => new(
+        $"https://huggingface.co/{ModelScopeRepository}/resolve/{HuggingFaceRevision}/{Uri.EscapeDataString(file.FileName)}");
 
     public string LocalizedDisplayName => IsEnglishCulture ? Id switch
     {
@@ -129,6 +133,7 @@ public static class ManagedMultimodalModels
             "2026 新版原生多模态模型；OCR、翻译与多语言能力均衡。",
             "unsloth/Qwen3.5-2B-GGUF",
             "90057e31161eb95cc0bc1413c4f53b44de9b49c8",
+            "f6d5376be1edb4d416d56da11e5397a961aca8ae",
             "pingyi-qwen3.5-2b-q4",
             "Q4_K_M + F16 mmproj",
             "Apache-2.0",
@@ -149,6 +154,7 @@ public static class ManagedMultimodalModels
             "适合短句和小范围截图。小字、数字和复杂句子建议核对原文。",
             "unsloth/Qwen3.5-0.8B-GGUF",
             "88467eb7c8e3b6e7894c794f373050d4dbc6ae8a",
+            "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0",
             "pingyi-qwen3.5-0.8b-q4",
             "Q4_K_M + F16 mmproj",
             "Apache-2.0",

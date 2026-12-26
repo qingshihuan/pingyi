@@ -11,6 +11,7 @@ public partial class SettingsWindow
     private void InitializeRuntimeStatusPage()
     {
         RuntimeStatusPage.RefreshRequested += async (_, _) => await RefreshRuntimeStatusAsync(true);
+        RuntimeStatusPage.SpeechSettingsRequested += async (_, _) => await ShowSpeechSettingsAsync();
         RuntimeStatusPage.NavigateRequested += tab =>
         {
             SettingsTabs.SelectedIndex = tab;
@@ -50,7 +51,13 @@ public partial class SettingsWindow
             () => services.IsInitialSetupActive || services.IsShuttingDown);
         EventHandler changed = (_, _) => Dispatcher.UIThread.Post(() => _ = RefreshRuntimeStatusAsync(true));
         services.RuntimeStatusChanged += changed;
-        Closed += (_, _) => services.RuntimeStatusChanged -= changed;
+        EventHandler speechChanged = (_, _) => Dispatcher.UIThread.Post(() => _ = RefreshRuntimeStatusAsync());
+        services.Speech.DictationStatusChanged += speechChanged;
+        Closed += (_, _) =>
+        {
+            services.RuntimeStatusChanged -= changed;
+            services.Speech.DictationStatusChanged -= speechChanged;
+        };
     }
     private async Task RefreshRuntimeStatusCoreAsync(Func<AppSettings> settings,
         Func<CancellationToken, bool, Task<RuntimeStatusSnapshot>> read, CancellationToken token, bool force)

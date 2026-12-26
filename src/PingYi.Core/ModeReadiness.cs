@@ -1,6 +1,6 @@
 namespace PingYi.Core;
 
-public enum ModeReadinessState { Unknown, Available, OnDemand, Unconfigured, NeedsAttention, Unverified, Verified }
+public enum ModeReadinessState { Unknown, Available, OnDemand, Unconfigured, NeedsAttention, Unverified, Verified, Inactive, InProgress }
 public sealed record ModeReadiness(ModeReadinessState State, string Reason)
 {
     public bool IsReady => State is ModeReadinessState.Available or ModeReadinessState.OnDemand;
@@ -8,6 +8,32 @@ public sealed record ModeReadiness(ModeReadinessState State, string Reason)
 }
 public sealed record BasicModeEvidence(bool Configured, bool Managed, bool ModelFilesPresent,
     bool RuntimeInstalled, bool Running, bool? LocalServiceReachable);
+public sealed record DictationStatus(SpeechPack? Pack, ModeReadiness Readiness)
+{
+    public static DictationStatus Unknown { get; } = new(null, ModeReadiness.Unknown);
+
+    // Only read the selected pack's metadata. Reading aloud never counts as dictation.
+    public static DictationStatus Inspect(ISpeechProvider speech)
+    {
+        if (speech.ActiveDictation is { } active)
+            return new(active.Pack, new(ModeReadinessState.InProgress, active.Phase switch
+            {
+                SpeechPhase.Listening => "dictation-listening",
+                SpeechPhase.Recognizing => "dictation-recognizing",
+                _ => "dictation-loading"
+            }));
+        if (speech.InstallingPack is { } installing && installing is SpeechPack.XAsr or SpeechPack.QwenAsr)
+            return new(installing, new(ModeReadinessState.InProgress, "dictation-installing"));
+        var options = speech.Options;
+        var pack = options.Dictation;
+        if (!options.DictationEnabled) return new(pack, new(ModeReadinessState.Inactive, "dictation-disabled"));
+        var info = speech.Inspect(pack);
+        if (!info.Supported) return new(pack, new(ModeReadinessState.NeedsAttention, "dictation-unsupported"));
+        if (info.Installed) return new(pack, new(ModeReadinessState.Available, "dictation-ready"));
+        return new(pack, new(ModeReadinessState.Inactive, info.RemainingBytes == 0 ? "dictation-pending"
+            : info.RemainingBytes < info.TotalBytes ? "dictation-partial" : "dictation-missing"));
+    }
+}
 public static class ModeReadinessPolicy
 {
     public static ModeReadiness Basic(BasicModeEvidence value)

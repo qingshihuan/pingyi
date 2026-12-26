@@ -12,6 +12,7 @@ public sealed class RuntimeStatusView : UserControl
     internal RuntimeStatusSnapshot Snapshot { get; private set; } = RuntimeStatusSnapshot.Unknown;
     internal Button RefreshButton { get; } = new() { Name = "RefreshRuntimeStatusButton" };
     internal event EventHandler? RefreshRequested;
+    internal event EventHandler? SpeechSettingsRequested;
     internal event Action<int>? NavigateRequested;
     private readonly StackPanel _body = new() { Spacing = 14, Margin = new Thickness(28, 4, 28, 20) };
     private readonly TextBlock _title = new() { Classes = { "workspace-title" } };
@@ -43,7 +44,7 @@ public sealed class RuntimeStatusView : UserControl
     private void RenderHeader()
     {
         _title.Text = ModeStatusText.Pick("运行状态", "Runtime status");
-        _hint.Text = ModeStatusText.Pick("查看当前模型、本地后端和 API 模型配置状态。", "Current model, local backend and API model configuration status.");
+        _hint.Text = ModeStatusText.Pick("查看翻译模型、运行后端和语音听写状态。", "Check translation models, the local runtime and dictation.");
         RefreshButton.Content = _busy ? ModeStatusText.Pick("正在检查…", "Checking…") : WorkspaceText.Refresh;
         RefreshButton.IsEnabled = !_busy;
         _checked.Text = _refreshError ? ModeStatusText.Pick("状态检查未完成。保留上次结果，请重试。", "Status check did not complete. Previous results are retained; retry.") : Snapshot.CheckedAt is { } date
@@ -53,25 +54,35 @@ public sealed class RuntimeStatusView : UserControl
     private void Render()
     {
         RenderHeader(); _details.Children.Clear();
-        var cards = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto"), ColumnSpacing = 12, RowSpacing = 12 };
+        var cards = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto"), ColumnSpacing = 12, RowSpacing = 12 };
         var entries = new Control[]
         {
             ModeDetail("current", Snapshot.Current, 0), ModeDetail("basic", Snapshot.Basic, 2),
-            ModeDetail("api", Snapshot.Api, 1), RuntimeDetail(), ModelDetail(), GpuDetail()
+            ModeDetail("api", Snapshot.Api, 1), DictationDetail(), RuntimeDetail(), ModelDetail(), GpuDetail()
         };
         for (var i = 0; i < entries.Length; i++) { Grid.SetColumn(entries[i], i % 2); Grid.SetRow(entries[i], i / 2); cards.Children.Add(entries[i]); }
+        Grid.SetColumnSpan(entries[^1], 2);
         _details.Children.Add(cards);
         _details.Children.Add(new Border { Classes = { "workspace-inset" }, Child = new TextBlock
         {
             Classes = { "workspace-help" }, Text = ModeStatusText.Pick(
-                "绿色：本地可用或按需加载；蓝色：能力已验证，不代表已检查实时连通性；红色：未配置或需要处理；灰色：未检测／待验证。\n状态自动刷新，不会下载、启动模型、执行推理或更改配置。API 服务测试在“API 模型管理”中主动执行。",
-                "Green: local readiness or on-demand loading. Blue: capabilities verified, not a live connectivity check. Red: not configured or needs attention. Gray: unknown or unverified.\nStatus refreshes automatically without downloads, model startup, inference or configuration changes. Test API services explicitly under API models.")
+                "绿色表示可用或按需加载，蓝色表示能力已验证或任务正在进行，红色表示需要处理，灰色表示尚未检测、验证或启用。\n刷新仅检查本地状态，不会打开麦克风、下载或启动模型，也不会测试 API 连通性。",
+                "Green indicates local readiness. Blue marks verified capabilities or activity. Red needs attention. Gray indicates inactive or unchecked features.\nRefresh never opens the microphone, downloads or starts a model, or contacts API services.")
         } });
     }
     private Control ModeDetail(string id, ModeReadiness readiness, int tab)
     {
         var card = new ModeStatusCard(id); card.SetState(readiness);
         return Detail(card, ModeStatusText.Reason(readiness), ModeStatusText.Pick("配置／查看", "Configure / inspect"), tab);
+    }
+    private Control DictationDetail()
+    {
+        var status = Snapshot.Dictation;
+        var card = new ModeStatusCard("dictation");
+        card.SetState(status.Readiness, status.Pack);
+        var name = status.Pack is { } pack ? SpeechPackText.Name(pack) + "\n" : "";
+        return Detail(card, name + ModeStatusText.Reason(status.Readiness),
+            ModeStatusText.Pick("语音设置", "Voice settings"), null);
     }
     private Control RuntimeDetail()
     {
@@ -102,10 +113,14 @@ public sealed class RuntimeStatusView : UserControl
         return Detail(Heading("执行显卡", "Execution GPU"), text ?? "", ModeStatusText.Pick("查看／选择显卡", "Inspect / select GPU"), 2);
     }
     private static TextBlock Heading(string zh, string en) => new() { Text = ModeStatusText.Pick(zh, en), Classes = { "workspace-section" } };
-    private Border Detail(Control heading, string text, string action, int tab)
+    private Border Detail(Control heading, string text, string action, int? tab)
     {
         var button = new Button { Content = action, Classes = { "secondary" }, HorizontalAlignment = HorizontalAlignment.Left };
-        button.Click += (_, _) => NavigateRequested?.Invoke(tab);
+        button.Click += (_, _) =>
+        {
+            if (tab is { } index) NavigateRequested?.Invoke(index);
+            else SpeechSettingsRequested?.Invoke(this, EventArgs.Empty);
+        };
         return new Border { Classes = { "workspace-card" }, Padding = new Thickness(14), Child = new StackPanel
         {
             Spacing = 10, Children = { heading, new TextBlock { Text = text, Classes = { "workspace-help" }, FontSize = 12 }, button }
