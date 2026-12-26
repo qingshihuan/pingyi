@@ -51,11 +51,9 @@ public sealed class AutomaticCaptureUiTests
     {
         UiText.Configure(language);
         var downloads = 0;
-        InitialSetupChoice? saved = null;
         var owner = new Window();
         var dialog = new FirstRunSetupWindow(
-            (_, _, _) => { downloads++; return Task.FromResult(new AppSettings()); },
-            (choice, _) => { saved = choice; return Task.CompletedTask; });
+            (_, _, _) => { downloads++; return Task.FromResult(new AppSettings()); });
         try
         {
             owner.Show();
@@ -63,7 +61,6 @@ public sealed class AutomaticCaptureUiTests
             Dispatcher.UIThread.RunJobs();
             Assert.False(selection.IsCompleted);
             Assert.Equal(0, downloads);
-            Assert.Null(saved);
             Assert.True(dialog.Models.IsEnabled);
             Assert.True(dialog.AutomaticButton.IsEffectivelyVisible);
             Assert.False(dialog.ManualOptions.IsExpanded);
@@ -72,7 +69,6 @@ public sealed class AutomaticCaptureUiTests
             dialog.ApiButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await dialog.OperationTask;
             Assert.Equal(InitialSetupChoice.ConfigureExisting, await selection);
-            Assert.Equal(InitialSetupChoice.ConfigureExisting, saved);
             Assert.Equal(0, downloads);
         }
         finally { dialog.Close(); owner.Close(); }
@@ -83,10 +79,9 @@ public sealed class AutomaticCaptureUiTests
     {
         var owner = new Window();
         var started = false;
-        var saves = 0;
         var dialog = new FirstRunSetupWindow(
-            async (_, _, token) => { started = true; await Task.Delay(Timeout.InfiniteTimeSpan, token); return new AppSettings(); },
-            (_, _) => { saves++; return Task.CompletedTask; }) { Height = 400 };
+            async (_, _, token) => { started = true; await Task.Delay(Timeout.InfiniteTimeSpan, token); return new AppSettings(); })
+            { Height = 400 };
         try
         {
             owner.Show();
@@ -106,7 +101,7 @@ public sealed class AutomaticCaptureUiTests
             await dialog.OperationTask;
             Assert.False(selection.IsCompleted);
             Assert.True(dialog.ApiButton.IsEnabled);
-            Assert.Equal(0, saves);
+            Assert.True(dialog.AutomaticButton.IsEnabled);
         }
         finally { dialog.Close(); owner.Close(); }
     }
@@ -120,8 +115,7 @@ public sealed class AutomaticCaptureUiTests
         {
             attempts++;
             return attempts == 1 ? Task.FromException<AppSettings>(new IOException("Synthetic model failure")) : Task.FromResult(new AppSettings());
-        },
-            (_, _) => Task.CompletedTask);
+        });
         try
         {
             owner.Show();

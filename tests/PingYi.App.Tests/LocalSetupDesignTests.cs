@@ -25,7 +25,7 @@ public class LocalSetupDesignTests
         {
             applied = selection;
             return Task.FromResult(new AppSettings());
-        }, (_, _) => throw new InvalidOperationException("Unexpected API setup"))
+        })
         { Width = width, RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light };
         try
         {

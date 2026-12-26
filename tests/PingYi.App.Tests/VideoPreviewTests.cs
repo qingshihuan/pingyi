@@ -18,8 +18,7 @@ public sealed class VideoPreviewTests
         UiText.Configure("zh-CN");
         var calls = 0;
         var firstRun = new FirstRunSetupWindow(
-            (_, _, _) => { calls++; return Task.FromResult(new AppSettings()); },
-            (_, _) => { calls++; return Task.CompletedTask; }) { RequestedThemeVariant = ThemeVariant.Light };
+            (_, _, _) => { calls++; return Task.FromResult(new AppSettings()); }) { RequestedThemeVariant = ThemeVariant.Light };
         var home = new MainWindow { Width = 1040, Height = 720, RequestedThemeVariant = ThemeVariant.Light };
         var settings = new SettingsWindow { Width = 1040, Height = 760, RequestedThemeVariant = ThemeVariant.Light };
         var result = new ResultWindow { Width = 780, Height = 640, RequestedThemeVariant = ThemeVariant.Light };

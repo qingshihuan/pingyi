@@ -7,6 +7,19 @@ public sealed record PassiveModelStatus(bool FilesPresent, bool Running, string 
 
 public sealed partial class ManagedModelService
 {
+    // Use the actual device after verification (including fallback). Never rescan
+    // adapters or start a backend just to offer the optional speech step.
+    public SpeechHardware GetSpeechHardware(AppSettings settings)
+    {
+        var current = settings.ModelConfiguration?.CurrentModel;
+        var load = TranslationLoad.Unknown;
+        if (current is { ServiceId: not ModelConfiguration.Managed })
+            load = TranslationLoad.Api;
+        else if (current != null && _runningModelId == current.ModelId && HasRunningOwnedBackend)
+            load = SpeechHardware.Classify(_runningBackendId, _runningDevice);
+        return SpeechHardwareProbe.Read(load);
+    }
+
     public (bool FilesPresent, bool Partial) InspectModelFiles(ManagedMultimodalModel model)
     {
         var directory = GetModelDirectory(model);

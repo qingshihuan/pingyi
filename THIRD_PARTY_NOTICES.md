@@ -1,6 +1,6 @@
 # Third-party notices
 
-Screen Insight (截屏释义, formerly PingYi) is MIT licensed. This notice covers v0.11.0. Earlier releases have their own package manifests.
+Screen Insight (截屏释义, formerly PingYi) is MIT licensed. This notice covers v0.11.1. Earlier releases have their own package manifests.
 
 
 ## Shipped components
@@ -29,6 +29,8 @@ One-click local setup in both the setup wizard and Local models reuses installed
 Application updates use the GitHub Releases API and the existing .NET archive and SHA-256 libraries. Updated Complete packages carry their own license bundle. No third-party updater is embedded.
 
 ## User-downloaded models and services
+
+The optional first-run speech setup uses the same four voice packs and existing download manifest. Recommendations reuse the verified translation device and local CPU and memory information from .NET, Windows or Linux. Hardware information remains on the device. This change adds no libraries or bundled model weights.
 
 Speech weights are optional downloads. [X-ASR](https://huggingface.co/GilgameshWind/X-ASR-zh-en) and [Qwen3-ASR](https://huggingface.co/Qwen/Qwen3-ASR-0.6B) use Apache-2.0. [MeloTTS](https://github.com/myshell-ai/MeloTTS) supplies an MIT license. The app retrieves the converted ASR and MeloTTS archives from [sherpa-onnx releases](https://github.com/k2-fsa/sherpa-onnx/releases). [Qwen3-TTS CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) uses Apache-2.0. The optional [GGUF conversion](https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF/tree/b7ee2e8c7459c3bea99da23e3d178125a7d1713c) supplies the talker and audio tokenizer. See the [download manifest](src/PingYi.Infrastructure/Speech/SpeechPackages.cs) for URLs, hashes and selected files.
 

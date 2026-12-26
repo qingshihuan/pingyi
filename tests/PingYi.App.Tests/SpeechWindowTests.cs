@@ -33,6 +33,8 @@ public sealed class SpeechWindowTests
     {
         public SyntheticSession Recent = new();
         public SpeechOptions Options => new();
+        public bool HasSavedOptions => false;
+        public SpeechPackInfo Inspect(SpeechPack pack) => new(true, 1, 0);
         public bool Busy => false;
         public bool Installed(SpeechPack pack) => true;
         public Task InstallAsync(SpeechPack pack, IProgress<double> progress, CancellationToken token) =>

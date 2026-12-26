@@ -6,12 +6,17 @@ public enum SpeechPack { XAsr, QwenAsr, Melo, QwenTts }
 public sealed record SpeechOptions(SpeechPack Dictation = SpeechPack.XAsr,
     SpeechPack Reading = SpeechPack.Melo, string Speaker = "auto", int Speed = 100)
 {
+    public bool DictationEnabled { get; init; } = true;
+    public bool ReadingEnabled { get; init; } = true;
     public static readonly string[] Speakers = ["auto", "Vivian", "Serena", "Uncle_Fu", "Dylan",
         "Eric", "Ryan", "Aiden", "Ono_Anna", "Sohee"];
-    public SpeechOptions Normalize() => new(
-        Dictation == SpeechPack.QwenAsr ? Dictation : SpeechPack.XAsr,
-        Reading == SpeechPack.QwenTts ? Reading : SpeechPack.Melo,
-        Speakers.Contains(Speaker) ? Speaker : "auto", Speed is 75 or 100 or 125 or 150 ? Speed : 100);
+    public SpeechOptions Normalize() => this with
+    {
+        Dictation = Dictation == SpeechPack.QwenAsr ? Dictation : SpeechPack.XAsr,
+        Reading = Reading == SpeechPack.QwenTts ? Reading : SpeechPack.Melo,
+        Speaker = Speakers.Contains(Speaker) ? Speaker : "auto",
+        Speed = Speed is 75 or 100 or 125 or 150 ? Speed : 100
+    };
 
     public static string? Language(SpeechPack pack, string target) => target switch
     {
@@ -60,7 +65,9 @@ public interface ISpeechSession : IDisposable
 public interface ISpeechProvider
 {
     SpeechOptions Options { get; }
+    bool HasSavedOptions { get; }
     bool Busy { get; }
+    SpeechPackInfo Inspect(SpeechPack pack);
     bool Installed(SpeechPack pack);
     Task InstallAsync(SpeechPack pack, IProgress<double> progress, CancellationToken token);
     void Save(SpeechOptions options);

@@ -44,6 +44,7 @@ public sealed partial class ManagedModelService : IAsyncDisposable
     private Task[] _outputReaders = [];
     private string? _runningModelId;
     private string? _runningBackendId;
+    private RuntimeDevice? _runningDevice;
     private string _runningSelection = "auto";
     private string? _runningExecutable;
     private string? _runningInventory;
@@ -293,6 +294,7 @@ public sealed partial class ManagedModelService : IAsyncDisposable
                             0, 0, true, elapsed.TotalSeconds)));
                     _runningModelId = model.Id;
                     _runningBackendId = runtime.BackendId;
+                    _runningDevice = runtime.Device;
                     _runningSelection = deviceSelection;
                     _runningExecutable = runtime.ExecutablePath;
                     _runningInventory = runtimeInventory;
@@ -630,6 +632,7 @@ public sealed partial class ManagedModelService : IAsyncDisposable
         _ownedProcessScope = null;
         _ownedProcess = null;
         _runningModelId = _runningBackendId = _runningExecutable = _runningInventory = null;
+        _runningDevice = null;
         _runningSelection = "auto";
         CurrentRuntimeDescription = "已停止 / Stopped";
         try { await Task.WhenAll(_outputReaders).WaitAsync(TimeSpan.FromSeconds(2)); }

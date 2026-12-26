@@ -11,18 +11,29 @@ public sealed class SpeechProvider : ISpeechProvider
     private int _installing;
     private readonly SemaphoreSlim _audio = new(1, 1);
     public bool Busy => Volatile.Read(ref _installing) != 0 || _audio.CurrentCount == 0;
+    public bool HasSavedOptions { get; private set; }
     public SpeechOptions Options { get; private set; } = new();
 
-    public SpeechProvider(AppDataPaths paths)
+    public SpeechProvider(AppDataPaths paths) : this(paths.ConfigDirectory, paths.ModelDirectory) { }
+
+    internal SpeechProvider(string configDirectory, string modelDirectory)
     {
-        _packages = new(Path.Combine(paths.ModelDirectory, "speech"));
-        _preferences = Path.Combine(paths.ConfigDirectory, "speech-options.txt");
+        _packages = new(Path.Combine(modelDirectory, "speech"));
+        _preferences = Path.Combine(configDirectory, "speech-options.txt");
         try
         {
-            if (File.Exists(_preferences) && File.ReadAllLines(_preferences) is [var asr, var tts, var voice, var speed]
+            if (File.Exists(_preferences) && File.ReadAllLines(_preferences) is [var asr, var tts, var voice, var speed, .. var enabled]
                 && Enum.TryParse<SpeechPack>(asr, out var a) && Enum.TryParse<SpeechPack>(tts, out var t)
                 && int.TryParse(speed, out var s))
-                Options = new SpeechOptions(a, t, voice, s).Normalize();
+            {
+                // Four-line v0.11.0 preferences have both actions available.
+                Options = new SpeechOptions(a, t, voice, s)
+                {
+                    DictationEnabled = enabled is not ["0", _],
+                    ReadingEnabled = enabled is not [_, "0"]
+                }.Normalize();
+                HasSavedOptions = true;
+            }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
@@ -31,11 +42,17 @@ public sealed class SpeechProvider : ISpeechProvider
     {
         var next = options.Normalize();
         var temp = _preferences + ".tmp";
-        File.WriteAllLines(temp, [next.Dictation.ToString(), next.Reading.ToString(), next.Speaker, next.Speed.ToString()]);
+        var lines = new List<string> { next.Dictation.ToString(), next.Reading.ToString(), next.Speaker, next.Speed.ToString() };
+        if (!next.DictationEnabled || !next.ReadingEnabled)
+            lines.AddRange([next.DictationEnabled ? "1" : "0", next.ReadingEnabled ? "1" : "0"]);
+        File.WriteAllLines(temp, lines);
         File.Move(temp, _preferences, true);
         Options = next;
+        HasSavedOptions = true;
     }
     public bool Installed(SpeechPack pack) => _packages.Installed(pack);
+    public SpeechPackInfo Inspect(SpeechPack pack) => _packages.Inspect(pack) with
+    { Supported = pack != SpeechPack.QwenTts || System.Runtime.Intrinsics.X86.Avx2.IsSupported };
 
     public async Task InstallAsync(SpeechPack pack, IProgress<double> progress, CancellationToken token)
     {

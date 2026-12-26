@@ -4,7 +4,7 @@
 
 A Windows / Ubuntu desktop tool for screenshot recognition, translation, image description and local QR decoding. **Recognition and translation share one current multimodal model.** Image description and prompt reconstruction use the same selection.
 
-[Download the dictation release](https://github.com/qingshihuan/pingyi/releases/latest) · [v0.11.0 changes](CHANGELOG.md#0110--2026-12-20) · [v0.10.5 without speech](https://github.com/qingshihuan/pingyi/releases/tag/v0.10.5)
+[Download the dictation release](https://github.com/qingshihuan/pingyi/releases/latest) · [v0.11.1 changes](CHANGELOG.md#0111--2026-12-27) · [v0.10.5 without speech](https://github.com/qingshihuan/pingyi/releases/tag/v0.10.5)
 
 Windows displays raw pixels first and encodes the selected region after selection. See the [capture performance report](docs/CAPTURE_PERFORMANCE.md) for three-monitor measurements, limitations and post-selection timing.
 
@@ -16,10 +16,13 @@ PaddleOCR, Baidu Cloud OCR, Google Cloud Vision, traditional OCR configuration a
 
 ## Setup
 
+Choose a local translation model or connect a local or cloud API. The optional **Speech** step follows verification and saving of the current translation model. Use **Model setup** on the home screen to run setup again.
+
+For an existing API, follow these steps.
+
 1. Open Settings → **API models** to manage cloud HTTPS services and existing local API services such as Ollama / LM Studio in one list. Each service retains a separate key and model catalog.
 2. Fetch model IDs or enter one manually. Run **Test text** and **Test vision**. Tests send synthetic content only; a remote service may charge for them. The vision challenge is random and its answer appears only in the image.
 3. Select the verified model under **Current model**, then **Save and apply**. The same selection serves all model tasks.
-4. **Local models** is the app's independent built-in functionality: download and run an app-owned multimodal model, manage runtimes and GPUs, and inspect runtime status without a cloud API. Existing local API connections belong under **API models**; external applications own their downloads and process lifecycle.
 
 Settings has five sections: **Current model, API models, Local models, Hotkeys, General**. Local and cloud API profiles share one editor while retaining their IDs, capability evidence and credential references. Loading settings or fetching a model list does not select a model or start inference. App-owned setup verifies both capabilities before making the model current.
 
@@ -41,6 +44,12 @@ In **General → Software updates** or the tray menu, check for updates and sele
 Windows and Ubuntu x64 keep the original launcher. The new version runs from the user's `app-updates` folder and becomes active only after initialization. A failed download, verification or first launch leaves the prior version available. Models, settings and system package records are retained. For elevated processes or releases without a suitable package and checksum, use the release page.
 
 Manually configured loopback services that passed both capability tests can use the selected model when discovery returns 404 or 405. Other failures still stop the request. The hidden model count includes local and cloud API profiles.
+
+### Optional speech setup
+
+Choose dictation and reading independently. Saved preferences take priority, followed by compatible installed packs. The download estimate excludes installed packs and resumable bytes. Selecting the recommendation changes only the choices. Confirm the download to install. **Skip and start** stays visible, including during installation. Skipping or closing stops pending work, keeps reusable files, and preserves the verified model and previous speech preferences. Setup never opens the microphone. Change either choice later in **General**.
+
+Speech runs on CPU. Recommendations use the translation device actually selected after verification, logical CPU threads, available memory and AVX2 support. With dedicated GPU translation, the suggested minimums for Qwen3-ASR are 8 threads and 4 GiB free. For Qwen3-TTS Q4 they are 12 threads and 6 GiB free, with AVX2 required. With CPU translation, shared graphics, API or unknown hardware, the recommendation allows 2 extra threads and 1 GiB more headroom for each. Otherwise it suggests X-ASR or MeloTTS respectively. These are suggestions, and the user can change the supported selections. CPUs without AVX2 cannot select Qwen3-TTS.
 
 ## Text input, dictation and reading aloud
 

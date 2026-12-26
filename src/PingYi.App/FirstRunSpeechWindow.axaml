@@ -1,0 +1,131 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="PingYi.App.FirstRunSpeechWindow"
+        Classes="workspace" Width="576" Height="465" MinWidth="440" MinHeight="360"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <Window.Styles>
+    <StyleInclude Source="avares://PingYi.App/Styles/Workspace.axaml"/>
+    <Style Selector="ComboBox.voice-pack">
+      <Setter Property="HorizontalAlignment" Value="Left"/>
+      <Setter Property="Padding" Value="0,2,2,2"/>
+      <Setter Property="MinHeight" Value="26"/>
+      <Setter Property="CornerRadius" Value="5"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+    </Style>
+    <Style Selector="ComboBox.voice-pack:focus-visible">
+      <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/>
+    </Style>
+    <Style Selector="ToggleButton.voice-toggle">
+      <Setter Property="Width" Value="48"/>
+      <Setter Property="Height" Value="44"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Focus" Background="Transparent" BorderThickness="2" CornerRadius="12">
+            <Border Name="Track" CornerRadius="12" Width="44" Height="23" Padding="3"
+                    VerticalAlignment="Center" Background="{DynamicResource TertiaryTextBrush}">
+              <Border Name="Thumb" Width="17" Height="17" HorizontalAlignment="Left"
+                      Background="White" CornerRadius="9"/>
+            </Border>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="ToggleButton.voice-toggle:checked /template/ Border#Track">
+      <Setter Property="Background" Value="{DynamicResource ActionFillBrush}"/>
+    </Style>
+    <Style Selector="ToggleButton.voice-toggle:checked /template/ Border#Thumb">
+      <Setter Property="HorizontalAlignment" Value="Right"/>
+    </Style>
+    <Style Selector="ToggleButton.voice-toggle:pointerover /template/ Border#Track">
+      <Setter Property="Opacity" Value="0.83"/>
+    </Style>
+    <Style Selector="ToggleButton.voice-toggle:disabled">
+      <Setter Property="Opacity" Value="0.5"/>
+    </Style>
+    <Style Selector="ToggleButton.voice-toggle:focus-visible /template/ Border#Focus">
+      <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/>
+    </Style>
+    <Style Selector="Border.symbol-tile">
+      <Setter Property="Width" Value="46"/>
+      <Setter Property="Height" Value="46"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="TextBlock.voice-heading">
+      <Setter Property="FontSize" Value="17"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="Button.voice-action">
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="MinHeight" Value="46"/>
+      <Setter Property="Padding" Value="6,8"/>
+      <Setter Property="FontSize" Value="15"/>
+    </Style>
+  </Window.Styles>
+  <Grid x:Name="Layout" RowDefinitions="*,Auto" RowSpacing="10">
+    <ScrollViewer x:Name="OptionsScroll" Classes="workspace-page" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel x:Name="Options" Spacing="14">
+        <ContentControl x:Name="StepsHost"/>
+        <StackPanel Spacing="4">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock x:Name="Heading" Classes="workspace-title"/>
+            <TextBlock x:Name="Optional" Classes="workspace-help" FontSize="15" VerticalAlignment="Center"/>
+          </StackPanel>
+          <TextBlock x:Name="Privacy" Classes="workspace-help" FontSize="14"/>
+        </StackPanel>
+        <Border Classes="preference-group">
+          <StackPanel>
+            <Grid x:Name="DictationRow" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+              <Border Classes="symbol-tile">
+                <Path Classes="symbol" Width="19" Height="26" StrokeThickness="2"
+                      Data="M9 5 A3 3 0 0 1 15 5 V11 A3 3 0 0 1 9 11 Z M5 10 V11 A7 7 0 0 0 19 11 V10 M12 18V22 M9 22H15"/>
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                <TextBlock x:Name="DictationLabel" Classes="voice-heading"/>
+                <ComboBox Classes="voice-pack" x:Name="DictationPack"/>
+              </StackPanel>
+              <ToggleButton Grid.Column="2" x:Name="EnableDictation" Classes="voice-toggle"/>
+            </Grid>
+            <Border Height="1" Background="{DynamicResource DividerBrush}"/>
+            <Grid x:Name="ReadingRow" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+              <Border Classes="symbol-tile">
+                <Path Classes="symbol" Width="26" Height="23" StrokeThickness="2"
+                      Data="M3 9H7L12 5V19L7 15H3Z M16 8Q20 12 16 16 M19 5Q26 12 19 19"/>
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                <TextBlock x:Name="ReadingLabel" Classes="voice-heading"/>
+                <ComboBox Classes="voice-pack" x:Name="ReadingPack"/>
+              </StackPanel>
+              <ToggleButton Grid.Column="2" x:Name="EnableReading" Classes="voice-toggle"/>
+            </Grid>
+          </StackPanel>
+        </Border>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+          <StackPanel>
+            <TextBlock x:Name="Recommendation" FontWeight="SemiBold" FontSize="13"
+                       TextWrapping="Wrap" Foreground="{DynamicResource BrandBrush}"/>
+            <TextBlock x:Name="HardwareHint" Classes="workspace-help" TextWrapping="Wrap"/>
+          </StackPanel>
+          <Button Grid.Column="1" x:Name="ApplyRecommendation" Classes="ghost small-action" VerticalAlignment="Center"
+                  Foreground="{DynamicResource BrandBrush}" Click="UseRecommendation"/>
+        </Grid>
+      </StackPanel>
+    </ScrollViewer>
+    <StackPanel x:Name="Footer" Grid.Row="1" Spacing="10">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+        <Path x:Name="HintIcon" Classes="symbol" Width="16" Height="16" Stroke="{DynamicResource SecondaryTextBrush}"
+              Data="M4 5H20 M4 12H20 M4 19H20 M8 2V8 M16 9V15 M10 16V22"/>
+        <TextBlock Grid.Column="1" x:Name="Hint" Classes="workspace-help" TextWrapping="Wrap"
+                   AutomationProperties.LiveSetting="Polite"/>
+      </Grid>
+      <ProgressBar x:Name="InstallProgress" IsVisible="False" Height="5" Maximum="1"/>
+      <Grid ColumnDefinitions="2*,3*" ColumnSpacing="12">
+        <Button x:Name="SkipButton" Classes="secondary voice-action" Background="{DynamicResource CardBackgroundBrush}" Click="Skip"/>
+        <Button Grid.Column="1" x:Name="ApplyButton" Classes="primary voice-action" Click="Apply"/>
+      </Grid>
+    </StackPanel>
+  </Grid>
+</Window>

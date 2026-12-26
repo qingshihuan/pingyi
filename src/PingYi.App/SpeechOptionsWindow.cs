@@ -11,6 +11,7 @@ namespace PingYi.App;
 internal sealed class SpeechOptionsWindow : Window
 {
     private readonly ISpeechProvider _service;
+    private readonly CheckBox _dictation = new() { Name = "DictationEnabled" }, _reading = new() { Name = "ReadingEnabled" };
     private readonly ComboBox _asr = new(), _tts = new(), _speaker = new(), _speed = new();
     private readonly Button _asrInstall = new(), _ttsInstall = new(), _save = new(), _cancel = new();
     private readonly Button _preview = new() { Name = "PreviewSpeechButton" };
@@ -22,7 +23,8 @@ internal sealed class SpeechOptionsWindow : Window
     private SpeechPack Asr => _asr.SelectedIndex == 1 ? SpeechPack.QwenAsr : SpeechPack.XAsr;
     private SpeechPack Tts => _tts.SelectedIndex == 1 ? SpeechPack.QwenTts : SpeechPack.Melo;
     private SpeechOptions Selection => new(Asr, Tts, SpeechOptions.Speakers[_speaker.SelectedIndex],
-        75 + _speed.SelectedIndex * 25);
+        75 + _speed.SelectedIndex * 25)
+    { DictationEnabled = _dictation.IsChecked == true, ReadingEnabled = _reading.IsChecked == true };
 
     public SpeechOptionsWindow(ISpeechProvider service)
     {
@@ -36,7 +38,8 @@ internal sealed class SpeechOptionsWindow : Window
         var options = service.Options;
         var body = new StackPanel { Spacing = 12 };
         TextBlock Caption(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Classes = { "workspace-help" } };
-        void AddOption(ComboBox combo, string name, string[] labels, int selected, Button? install = null)
+        void AddOption(ComboBox combo, string name, string[] labels, int selected, Button? install = null,
+            CheckBox? enabled = null)
         {
             combo.ItemsSource = labels;
             combo.SelectedIndex = selected;
@@ -51,24 +54,35 @@ internal sealed class SpeechOptionsWindow : Window
                 Grid.SetColumn(install, 1);
                 row.Children.Add(install);
             }
-            body.Children.Add(new TextBlock { Text = name, FontWeight = FontWeight.SemiBold });
+            if (enabled != null)
+            {
+                enabled.Content = name;
+                enabled.FontWeight = FontWeight.SemiBold;
+                body.Children.Add(enabled);
+            }
+            else body.Children.Add(new TextBlock { Text = name, FontWeight = FontWeight.SemiBold });
             body.Children.Add(row);
         }
         body.Children.Add(Caption(Pick("语音包按需下载，识别和朗读在本机完成。不会保存录音或自动发送听写内容。",
             "Download only the voices you use. Audio stays on this device. Dictation is never sent automatically.")));
-        AddOption(_asr, Pick("听写语言包", "Dictation model"),
-            [Pick("X-ASR · 中英实时 · 128 MiB", "X-ASR · Chinese / English · 128 MiB"),
-             Pick("Qwen3-ASR · 多语言 · 838 MiB", "Qwen3-ASR · Multilingual · 838 MiB")],
-            options.Dictation == SpeechPack.QwenAsr ? 1 : 0, _asrInstall);
-        AddOption(_tts, Pick("朗读语音包", "Read-aloud model"),
-            [Pick("MeloTTS · 中英女声 · 159 MiB", "MeloTTS · Chinese / English · 159 MiB"),
-             Pick("Qwen3-TTS Q4 · 多语言 · 820 MiB", "Qwen3-TTS Q4 · Multilingual · 820 MiB")],
-            options.Reading == SpeechPack.QwenTts ? 1 : 0, _ttsInstall);
+        _dictation.IsChecked = options.DictationEnabled;
+        _reading.IsChecked = options.ReadingEnabled;
+        string Label(SpeechPack pack) => SpeechPackText.Describe(pack, service.Inspect(pack), showInstalled: false);
+        var qwenSupported = service.Inspect(SpeechPack.QwenTts).Supported;
+        AddOption(_asr, Pick("启用语音听写", "Enable dictation"),
+            [Label(SpeechPack.XAsr), Label(SpeechPack.QwenAsr)],
+            options.Dictation == SpeechPack.QwenAsr ? 1 : 0, _asrInstall, _dictation);
+        AddOption(_tts, Pick("启用译文朗读", "Enable read aloud"),
+            qwenSupported ? [Label(SpeechPack.Melo), Label(SpeechPack.QwenTts)] : [Label(SpeechPack.Melo)],
+            qwenSupported && options.Reading == SpeechPack.QwenTts ? 1 : 0, _ttsInstall, _reading);
+        if (!qwenSupported) body.Children.Add(Caption(Pick("本机不支持 AVX2，无法使用 Qwen3-TTS。",
+            "Qwen3-TTS requires AVX2, unavailable on this device.")));
         AddOption(_speaker, Pick("Qwen3-TTS 音色", "Qwen3-TTS voice"),
             [Pick("按译文语言自动选择", "Match output language"), "Vivian", "Serena", "Uncle_Fu",
              "Dylan", "Eric", "Ryan", "Aiden", "Ono_Anna", "Sohee"],
             Array.IndexOf(SpeechOptions.Speakers, options.Speaker));
         AddOption(_speed, Pick("朗读语速", "Reading speed"), ["0.75×", "1.0×", "1.25×", "1.5×"], (options.Speed - 75) / 25);
+        _save.Name = "SaveSpeechOptions";
         _save.Content = Pick("保存", "Save");
         _cancel.Content = Pick("取消", "Cancel");
         _save.Classes.Add("primary"); _cancel.Classes.Add("secondary"); _preview.Classes.Add("secondary");
@@ -84,6 +98,8 @@ internal sealed class SpeechOptionsWindow : Window
         Content = layout;
         _asr.SelectionChanged += (_, _) => Refresh();
         _tts.SelectionChanged += (_, _) => Refresh();
+        _dictation.IsCheckedChanged += (_, _) => Refresh();
+        _reading.IsCheckedChanged += (_, _) => Refresh();
         _asrInstall.Click += async (_, _) => await Download(Asr);
         _ttsInstall.Click += async (_, _) => await Download(Tts);
         _preview.Click += async (_, _) => await PreviewAsync();
@@ -104,17 +120,19 @@ internal sealed class SpeechOptionsWindow : Window
     private void Refresh()
     {
         var idle = _download == null && _audition == null;
-        _preview.IsEnabled = _download == null && _service.Installed(Tts);
+        _preview.IsEnabled = _download == null && _reading.IsChecked == true && _service.Installed(Tts);
         _preview.Content = _audition == null ? Pick("试听", "Preview") : Pick("停止", "Stop");
-        _asr.IsEnabled = _tts.IsEnabled = _speed.IsEnabled = _save.IsEnabled = idle;
-        _speaker.IsEnabled = idle && Tts == SpeechPack.QwenTts;
+        _dictation.IsEnabled = _reading.IsEnabled = _save.IsEnabled = idle;
+        _asr.IsEnabled = idle && _dictation.IsChecked == true;
+        _tts.IsEnabled = _speed.IsEnabled = idle && _reading.IsChecked == true;
+        _speaker.IsEnabled = _tts.IsEnabled && Tts == SpeechPack.QwenTts;
         _cancel.Content = _download == null ? Pick("取消", "Cancel") : Pick("停止下载", "Cancel download");
         _progress.IsVisible = _download != null;
         foreach (var (button, pack) in new[] { (_asrInstall, Asr), (_ttsInstall, Tts) })
         {
             var installed = _service.Installed(pack);
             button.Content = installed ? Pick("已安装", "Installed") : Pick("下载", "Download");
-            button.IsEnabled = !installed && idle;
+            button.IsEnabled = !installed && (button == _asrInstall ? _asr.IsEnabled : _tts.IsEnabled);
         }
         _status.Text = Tts == SpeechPack.QwenTts
             ? Pick("Qwen3-TTS 来自 Hugging Face，需要 AVX2。听写包来自 GitHub。", "Qwen3-TTS uses Hugging Face and needs AVX2. Dictation uses GitHub.")

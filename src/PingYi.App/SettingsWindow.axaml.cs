@@ -142,15 +142,21 @@ public partial class SettingsWindow : Window
         catch (Exception error) { SetGlobalStatus(UiText.Error(error), true); }
     }
     private void RefreshCurrentModels_OnClick(object? sender, RoutedEventArgs e) => TryRefreshCurrentModels();
-    private AppSettings BuildSettingsFromForm() => (_services?.Settings ?? new AppSettings()) with
+    private AppSettings BuildSettingsFromForm()
     {
-        ModelConfiguration = BuildModelConfiguration(), InitialSetupCompleted = true,
-        TargetLanguage = (TargetLanguageCombo.SelectedItem as LanguageChoice)?.Code ?? LanguageCatalog.AutoOpposite,
-        Hotkey = HotkeyBox.Text ?? AppSettings.DefaultHotkey,
-        StartMinimized = StartMinimizedCheckBox.IsChecked == true,
-        CheckForUpdates = CheckForUpdatesCheckBox.IsChecked == true,
-        UiLanguage = _services?.Settings.UiLanguage ?? _selectedLanguage
-    };
+        var previous = _services?.Settings ?? new AppSettings();
+        var configuration = BuildModelConfiguration();
+        return previous with
+        {
+            ModelConfiguration = configuration,
+            InitialSetupCompleted = !_inSetup || previous.InitialSetupCompleted || configuration.CurrentModel != null,
+            TargetLanguage = (TargetLanguageCombo.SelectedItem as LanguageChoice)?.Code ?? LanguageCatalog.AutoOpposite,
+            Hotkey = HotkeyBox.Text ?? AppSettings.DefaultHotkey,
+            StartMinimized = StartMinimizedCheckBox.IsChecked == true,
+            CheckForUpdates = CheckForUpdatesCheckBox.IsChecked == true,
+            UiLanguage = _services?.Settings.UiLanguage ?? _selectedLanguage
+        };
+    }
     private async void SaveButton_OnClick(object? sender, RoutedEventArgs e)
     {
         if (_services is null || _managedModelOperation is not null || RuntimeHardware.IsBusy || _preparingUpdate) return;
@@ -170,7 +176,8 @@ public partial class SettingsWindow : Window
             FinishButtonOperation(SaveSettingsButton, CaptureUiText.Pick("已保存", "Saved"), true);
         }
         catch (Exception error)
-        { SetGlobalStatus(UiText.Error(error), true); FinishButtonOperation(SaveSettingsButton, CaptureUiText.Pick("保存失败", "Save failed"), false); }
+        { SetGlobalStatus(UiText.Error(error), true); FinishButtonOperation(SaveSettingsButton, CaptureUiText.Pick("保存失败", "Save failed"), false); return; }
+        await ContinueSetupAsync(_services.Settings);
     }
     private void LoadTargetLanguageChoices(string selected)
     {

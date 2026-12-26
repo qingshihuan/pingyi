@@ -173,15 +173,21 @@ jobs:
           dbus-run-session -- xvfb-run -a dotnet test tests/PingYi.Core.Tests/PingYi.Core.Tests.csproj \
             -c Release --no-build --filter FullyQualifiedName~Published_linux_package_activates_after_startup
       - name: Verify Debian packages on clean Ubuntu systems
+        env:
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
         run: |
           for image in ubuntu:22.04 ubuntu:24.04; do
-            docker run --rm \
+            docker run --rm -e RELEASE_VERSION \
               --volume "$PWD/artifacts:/artifacts:ro" \
               "$image" \
               bash -euo pipefail -c '
                 export DEBIAN_FRONTEND=noninteractive
                 apt-get update
-                apt-get install -y /artifacts/PingYi-Complete-*-linux-x64.deb
+                apt-get install -y "/artifacts/PingYi-Complete-$RELEASE_VERSION-linux-x64.deb"
+                installed="$(dpkg-query -W --showformat="\${Version}" pingyi-complete)"
+                test "$installed" = "$RELEASE_VERSION"
+                test -x /usr/bin/pingyi-complete
+                test -s /usr/share/applications/pingyi-complete.desktop
                 for executable in \
                   /opt/pingyi-complete/PingYi.App \
                   /opt/pingyi-complete/libpingyi-audio.so \
@@ -271,7 +277,7 @@ jobs:
         with:
           tag_name: ${{ needs.version.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: 截屏释义 ${{ needs.version.outputs.tag }}${{ needs.version.outputs.version == '0.11.0' && ' · 语音听写版' || '' }}
+          name: 截屏释义 ${{ needs.version.outputs.tag }}${{ startsWith(needs.version.outputs.version, '0.11.') && ' · 语音听写版' || '' }}
           body_path: ${{ needs.version.outputs.notes }}
           prerelease: ${{ contains(needs.version.outputs.version, '-') }}
           draft: false

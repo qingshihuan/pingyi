@@ -274,7 +274,7 @@ public partial class App : Application
         if (_settingsWindow is not null)
         {
             if (runtimeStatus && _settingsWindow is SettingsWindow current) current.SelectRuntimeStatus();
-            if (api && _settingsWindow is SettingsWindow editor) editor.SelectApiSettings();
+            if (api && _settingsWindow is SettingsWindow editor) editor.BeginApiSetup();
             _settingsWindow.Show();
             _settingsWindow.WindowState = WindowState.Normal;
             _settingsWindow.Activate();
@@ -282,7 +282,7 @@ public partial class App : Application
         }
         var settingsWindow = new SettingsWindow(_services);
         if (runtimeStatus) settingsWindow.SelectRuntimeStatus();
-        if (api) settingsWindow.SelectApiSettings();
+        if (api) settingsWindow.BeginApiSetup();
         _settingsWindow = settingsWindow;
         settingsWindow.Closed += (_, _) => _settingsWindow = null;
         settingsWindow.Show(_mainWindow);

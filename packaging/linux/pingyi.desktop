@@ -2,13 +2,15 @@
 Name=截屏释义
 Name[en]=Screen Insight
 GenericName=Screenshot Translator
-Comment=截图、提取并翻译屏幕文字
+Comment=截图识字、输入翻译，可选本地听写与译文朗读
+Comment[en]=Translate screenshots and text with optional offline dictation and read aloud
 Exec=pingyi
 Icon=pingyi
 Terminal=false
 Type=Application
 Categories=Utility;Office;
-Keywords=OCR;Translate;Screenshot;
+Keywords=OCR;Translate;Screenshot;Dictation;Speech;TTS;
+Keywords[zh_CN]=截图;识字;翻译;听写;朗读;二维码;
 Actions=Capture;Settings;
 
 [Desktop Action Capture]

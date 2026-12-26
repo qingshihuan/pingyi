@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.1 — 2026-12-27
+
+- Choose dictation and read-aloud models independently after a verified local or API translation setup. Skip at any time, including during downloads. Existing installations can reopen the wizard from **Model setup**.
+- See suggested speech packs based on the active translation device, available memory, CPU threads and AVX2 support. Compatible installed packs and saved preferences take priority.
+- Check the remaining download size before installing. Retry missing packs without replacing the translation model or discarding resumable files.
+- Windows and Ubuntu x64 ship the same setup flow. The Linux desktop entry includes speech search terms. [v0.10.5 without speech](https://github.com/qingshihuan/pingyi/releases/tag/v0.10.5) remains available.
+
 ## 0.11.0 — 2026-12-20
 
 - Type or paste text without a screenshot, edit recognized text and translate with Ctrl+Enter. Remote text submissions prompt once per request.

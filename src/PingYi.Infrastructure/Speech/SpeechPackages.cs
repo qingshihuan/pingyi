@@ -81,7 +81,32 @@ internal sealed class SpeechPackages(string root)
     }) { Timeout = TimeSpan.FromMinutes(5) };
 
     internal string Folder(SpeechPack pack) => Path.Combine(root, SpeechPackage.Get(pack).Id);
-    internal bool Installed(SpeechPack pack) => SpeechPackage.Get(pack).Complete(Folder(pack));
+    internal bool Installed(SpeechPack pack)
+    {
+        try { return SpeechPackage.Get(pack).Complete(Folder(pack)); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    private static string PartialPath(string folder, SpeechAsset asset) => folder + "." + asset.Hash[..12] + ".part";
+
+    internal SpeechPackInfo Inspect(SpeechPack pack)
+    {
+        var package = SpeechPackage.Get(pack);
+        var folder = Folder(pack);
+        var total = package.Assets.Sum(a => a.Size);
+        long remaining = total;
+        try
+        {
+            if (package.Complete(folder)) return new(true, total, 0);
+            foreach (var asset in package.Assets)
+            {
+                var part = new FileInfo(PartialPath(folder, asset));
+                if (part.Exists && part.Length <= asset.Size) remaining -= part.Length;
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+        return new(false, total, remaining);
+    }
 
     internal async Task InstallAsync(SpeechPack pack, IProgress<double> progress, CancellationToken token)
     {
@@ -96,12 +121,25 @@ internal sealed class SpeechPackages(string root)
         {
             foreach (var asset in package.Assets)
             {
-                var part = folder + "." + asset.Hash[..12] + ".part";
+                var part = PartialPath(folder, asset);
                 parts.Add(part);
-                await DownloadAsync(asset, part, n => progress.Report((done + n) * .95 / total), token);
+                // Limit UI work on fast connections so the user can skip even a large download.
+                long lastReport = 0;
+                await DownloadAsync(asset, part, n =>
+                {
+                    if (n < asset.Size && n - lastReport < 1048576) return;
+                    lastReport = n;
+                    progress.Report((done + n) * .95 / total);
+                }, token);
                 done += asset.Size;
+                token.ThrowIfCancellationRequested();
+                if (done == total) progress.Report(.95);
                 if (asset.FileName != null)
-                    File.Copy(part, Path.Combine(stage.FullName, asset.FileName));
+                {
+                    await using var source = File.OpenRead(part);
+                    await using var destination = File.Create(Path.Combine(stage.FullName, asset.FileName));
+                    await source.CopyToAsync(destination, token);
+                }
                 else
                 {
                     using var input = new BZip2InputStream(File.OpenRead(part));

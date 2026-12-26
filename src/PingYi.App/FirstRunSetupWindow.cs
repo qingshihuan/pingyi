@@ -15,7 +15,6 @@ internal enum InitialSetupChoice { None, Ready, ConfigureExisting }
 internal sealed class FirstRunSetupWindow : Window
 {
     private readonly ConfigureLocalModel _configure;
-    private readonly Func<InitialSetupChoice, CancellationToken, Task> _saveChoice;
     private readonly TextBlock _status = new() { Classes = { "workspace-help" }, IsVisible = false };
     private readonly TextBlock _hint = new() { Classes = { "workspace-help" } };
     private readonly ProgressBar _progress = new() { Height = 5, IsVisible = false };
@@ -33,14 +32,11 @@ internal sealed class FirstRunSetupWindow : Window
     private double? _expandedHeight;
     private int _positionAdjustment;
 
-    internal FirstRunSetupWindow(AppServices services) : this(services.ConfigureLocalModelAsync,
-        (_, token) => services.SaveSettingsAsync(services.Settings with { InitialSetupCompleted = true }, token), services) { }
+    internal FirstRunSetupWindow(AppServices services) : this(services.ConfigureLocalModelAsync, services) { }
 
-    internal FirstRunSetupWindow(ConfigureLocalModel configure,
-        Func<InitialSetupChoice, CancellationToken, Task> saveChoice, AppServices? services = null)
+    internal FirstRunSetupWindow(ConfigureLocalModel configure, AppServices? services = null)
     {
         _configure = configure;
-        _saveChoice = saveChoice;
         Title = Pick("截屏释义 · 开始使用", "Screen Insight · Get started");
         Width = 576; Height = 465; MinWidth = 440; MinHeight = 400;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -80,8 +76,15 @@ internal sealed class FirstRunSetupWindow : Window
             AutomationProperties.SetName(button, button.Content?.ToString() ?? "");
         }
         AutomationProperties.SetAutomationId(ManualOptions, ManualOptions.Name);
-        AutomaticButton.Click += (_, _) => Start(InitialSetupChoice.Ready);
-        ApiButton.Click += (_, _) => Start(InitialSetupChoice.ConfigureExisting);
+        AutomaticButton.Click += (_, _) =>
+        {
+            if (_operation is null && !Hardware.IsBusy) OperationTask = ConfigureAsync();
+        };
+        // Opening the API editor must not mark initial setup complete.
+        ApiButton.Click += (_, _) =>
+        {
+            if (_operation is null && !Hardware.IsBusy) Close(InitialSetupChoice.ConfigureExisting);
+        };
         CancelButton.Click += (_, _) => _operation?.Cancel();
         AutomationProperties.SetLiveSetting(_status, AutomationLiveSetting.Polite);
         var heading = new StackPanel { Spacing = 5, Children =
@@ -92,8 +95,8 @@ internal sealed class FirstRunSetupWindow : Window
         } };
         var options = new ScrollViewer { Classes = { "workspace-page" }, Content = new StackPanel
         {
-            Margin = new Thickness(28, 26, 28, 10), Spacing = 20,
-            Children = { heading, Models, ManualOptions }
+            Margin = new Thickness(28, 21, 28, 4), Spacing = 13,
+            Children = { new SetupSteps(speech: false), heading, Models, ManualOptions }
         } };
         var feedback = new ScrollViewer { Classes = { "workspace-page" }, MaxHeight = 72, Content = _status };
         _status.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty) feedback.IsVisible = _status.IsVisible; };
@@ -163,13 +166,7 @@ internal sealed class FirstRunSetupWindow : Window
         AutomationProperties.SetName(ManualOptions, ManualOptions.Header.ToString());
     }
 
-    private void Start(InitialSetupChoice choice)
-    {
-        if (_operation is not null || Hardware.IsBusy) return;
-        OperationTask = RunAsync(choice);
-    }
-
-    private async Task RunAsync(InitialSetupChoice choice)
+    private async Task ConfigureAsync()
     {
         using var operation = new CancellationTokenSource();
         _operation = operation;
@@ -178,23 +175,17 @@ internal sealed class FirstRunSetupWindow : Window
         _progress.IsIndeterminate = true;
         _status.IsVisible = true;
         ThemeResources.Use(_status, TextBlock.ForegroundProperty, "SecondaryTextBrush");
-        _status.Text = choice == InitialSetupChoice.Ready
-            ? Pick("正在准备本地模型…", "Preparing the local model…")
-            : Pick("正在打开 API 设置…", "Opening API settings…");
+        _status.Text = Pick("正在准备本地模型…", "Preparing the local model…");
         var ready = false;
         try
         {
-            if (choice == InitialSetupChoice.ConfigureExisting) await _saveChoice(choice, operation.Token);
-            else
+            await _configure(Hardware.Selection(Models.SelectedModel), new Progress<ManagedModelProgress>(value =>
             {
-                await _configure(Hardware.Selection(Models.SelectedModel), new Progress<ManagedModelProgress>(value =>
-                {
-                    if (!ReferenceEquals(_operation, operation) || !IsVisible) return;
-                    _progress.IsIndeterminate = value.IsIndeterminate;
-                    _progress.Value = value.Percentage;
-                    _status.Text = LocalModelPicker.Message(value);
-                }), operation.Token);
-            }
+                if (!ReferenceEquals(_operation, operation) || !IsVisible) return;
+                _progress.IsIndeterminate = value.IsIndeterminate;
+                _progress.Value = value.Percentage;
+                _status.Text = LocalModelPicker.Message(value);
+            }), operation.Token);
             ready = true;
         }
         catch (OperationCanceledException) { _status.Text = Pick("已取消，可继续配置。", "Cancelled. You can retry setup."); }
@@ -210,8 +201,8 @@ internal sealed class FirstRunSetupWindow : Window
             Models.Refresh();
             RefreshControls();
         }
-        if (ready) Close(choice);
-        else if (_closeRequested) Close(InitialSetupChoice.None);
+        if (_closeRequested) Close(InitialSetupChoice.None);
+        else if (ready) Close(InitialSetupChoice.Ready);
         else _status.BringIntoView();
     }
 }

@@ -36,7 +36,7 @@ public sealed class FirstRunAutomaticSetupTests
                 progress.Report(new("verifying", "Synthetic capability verification", 0, 0, true));
                 await verifiedAndSaved.Task.WaitAsync(token);
                 return new AppSettings();
-            }, (_, _) => throw new InvalidOperationException("Automatic service already saves the verified model"))
+            })
         {
             Width = width, Height = 720,
             RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light
@@ -88,7 +88,7 @@ public sealed class FirstRunAutomaticSetupTests
                 try { await Task.Delay(Timeout.InfiniteTimeSpan, token); }
                 catch (OperationCanceledException) { cancelled = true; throw; }
                 return new AppSettings();
-            }, (_, _) => throw new InvalidOperationException("Must not save a cancelled choice"));
+            });
         try
         {
             owner.Show();
@@ -117,8 +117,7 @@ public sealed class FirstRunAutomaticSetupTests
         var dialog = new FirstRunSetupWindow(
             (_, _, _) => ++attempts == 1
                 ? Task.FromException<AppSettings>(new ProviderException("synthetic_failure", "Synthetic verification failure"))
-                : Task.FromResult(new AppSettings()),
-            (_, _) => throw new InvalidOperationException("Automatic service owns the save"));
+                : Task.FromResult(new AppSettings()));
         try
         {
             owner.Show();

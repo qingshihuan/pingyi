@@ -186,9 +186,12 @@ public sealed class DesktopUpdateTests : IDisposable
         Directory.CreateDirectory(config);
         Directory.CreateDirectory(Path.Combine(data, "models"));
         var settings = Path.Combine(config, "settings.json");
+        var speech = Path.Combine(config, "speech-options.txt");
+        const string previousVoice = "XAsr\nMelo\nSerena\n125\n";
         var marker = Path.Combine(data, "models", "test-marker");
         const string initial = """{"schemaVersion":16,"initialSetupCompleted":true,"uiLanguage":"en-US","checkForUpdates":false}""";
         await File.WriteAllTextAsync(settings, initial, token);
+        await File.WriteAllTextAsync(speech, previousVoice, token);
         await File.WriteAllTextAsync(marker, "keep", token);
 
         var launcher = new DesktopUpdates(builds, new(0, 0, 0));
@@ -208,6 +211,8 @@ public sealed class DesktopUpdateTests : IDisposable
             Assert.False(app.HasExited);
             Assert.Equal(id, await File.ReadAllTextAsync(pointer, token));
             Assert.Equal(initial, await File.ReadAllTextAsync(settings, token));
+            Assert.Equal(previousVoice, await File.ReadAllTextAsync(speech, token));
+            Assert.False(Directory.Exists(Path.Combine(data, "models", "speech")));
             Assert.Equal("keep", await File.ReadAllTextAsync(marker, token));
         }
         finally

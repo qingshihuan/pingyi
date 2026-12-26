@@ -25,6 +25,7 @@ public partial class SettingsWindow
             return;
         }
         using var operation = new CancellationTokenSource();
+        AppSettings? configured = null;
         _managedModelOperation = operation;
         SetManagedModelBusy(true);
         AutomaticLocalSetupProgress.IsIndeterminate = true;
@@ -44,6 +45,7 @@ public partial class SettingsWindow
             var complete = CaptureUiText.Pick("已通过识字和翻译验证，已设为当前模型。", "OCR and translation verified. Current model updated.");
             SetInlineStatus(AutomaticLocalSetupStatus, complete, "SuccessTextBrush");
             ToolTip.SetTip(AutomaticLocalSetupStatus, null);
+            configured = settings;
         }
         catch (OperationCanceledException)
         {
@@ -70,6 +72,7 @@ public partial class SettingsWindow
                 await RefreshRuntimeStatusAsync(true);
             }
         }
+        if (configured != null) await ContinueSetupAsync(configured, local: true);
     }
 
     internal void ApplyAutomaticLocalSetupResult(AppSettings settings)

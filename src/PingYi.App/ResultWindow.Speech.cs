@@ -163,7 +163,8 @@ public partial class ResultWindow
             return;
         }
         if (Speech == null) return;
-        if (!Speech.Installed(Speech.Options.Dictation)) { await OpenSpeechSettingsAsync(); return; }
+        if (!Speech.Options.DictationEnabled || !Speech.Installed(Speech.Options.Dictation))
+        { await OpenSpeechSettingsAsync(); return; }
         await RunSpeechAsync(Speech.Dictate(), true);
     }
 
@@ -177,6 +178,7 @@ public partial class ResultWindow
             return;
         }
         if (Speech == null || _spokenResult is not { } result) return;
+        if (!Speech.Options.ReadingEnabled) { await OpenSpeechSettingsAsync(); return; }
         var pack = Speech.Options.Reading;
         if (SpeechOptions.Language(pack, result.TargetLanguage) == null)
         {

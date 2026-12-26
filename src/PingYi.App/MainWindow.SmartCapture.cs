@@ -13,7 +13,7 @@ public partial class MainWindow
     private readonly Button _inputButton = new() { Name = "InputTranslationButton" };
     private readonly Button _modelSetupButton = new() { Name = "ModelSetupButton" };
     private bool _loadingAutomaticPreference;
-    private FirstRunSetupWindow? _firstRunSetup;
+    private Window? _firstRunSetup;
 
     private void InitializeSmartCaptureUi()
     {
@@ -98,13 +98,27 @@ public partial class MainWindow
         _firstRunSetup = setup;
         _services.IsInitialSetupActive = true;
         InitialSetupChoice choice;
-        try { choice = await setup.ShowDialog<InitialSetupChoice>(this); }
+        try
+        {
+            choice = await setup.ShowDialog<InitialSetupChoice>(this);
+            if (choice == InitialSetupChoice.Ready && !_services.IsShuttingDown && IsVisible)
+            {
+                var speech = new FirstRunSpeechWindow(_services.Speech, _services.ManagedModels.GetSpeechHardware(_services.Settings));
+                _firstRunSetup = speech;
+                await speech.ShowDialog(this);
+            }
+        }
         finally { _services.IsInitialSetupActive = false; _firstRunSetup = null; }
         LoadSettings();
         if (choice == InitialSetupChoice.ConfigureExisting)
         {
             if (Avalonia.Application.Current is App app) await app.OpenSettingsWindowAsync(false, api: true);
-            else await OpenSettingsWindowAsync();
+            else
+            {
+                var settings = new SettingsWindow(_services);
+                settings.BeginApiSetup();
+                settings.Show(this);
+            }
         }
         await RefreshDashboardAsync(force: true);
     }
