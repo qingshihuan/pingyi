@@ -24,7 +24,6 @@ public partial class MainWindow
         }
         foreach (var card in ModeCards.Cards)
         {
-            card.Padding = new Thickness(14, 14);
             card.MinHeight = 72;
             if (card.Child is Control content) content.VerticalAlignment = VerticalAlignment.Center;
         }

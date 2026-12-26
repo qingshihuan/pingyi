@@ -96,12 +96,12 @@ internal sealed class ModeStatusCard : Border
 {
     internal string ModeId { get; }
     internal ModeReadiness State { get; private set; } = ModeReadiness.Unknown;
-    internal TextBlock TitleText { get; } = new() { FontSize = 15, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-    internal TextBlock BadgeText { get; } = new() { FontSize = 12, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+    internal TextBlock TitleText { get; } = new() { FontSize = 15, LineHeight = 20, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+    internal TextBlock BadgeText { get; } = new() { FontSize = 12, LineHeight = 16, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
     internal Border Indicator { get; } = new() { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), VerticalAlignment = VerticalAlignment.Center };
     private readonly Border _tile = new() { CornerRadius = new CornerRadius(18), VerticalAlignment = VerticalAlignment.Center };
     private readonly Border _badge = new() { Padding = new Thickness(9, 5), CornerRadius = new CornerRadius(20), VerticalAlignment = VerticalAlignment.Center };
-    private readonly Grid _layout = new() { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto"), ColumnSpacing = 10, RowSpacing = 3 };
+    private readonly Grid _layout = new() { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto"), ColumnSpacing = 10 };
     public ModeStatusCard(string id)
     {
         ModeId = id; Name = id + "ModeStatusCard";
@@ -135,8 +135,10 @@ internal sealed class ModeStatusCard : Border
         var narrow = Bounds.Width < 185;
         _tile.Width = _tile.Height = narrow ? 30 : 36;
         _layout.ColumnSpacing = narrow ? 6 : Bounds.Width < 240 ? 8 : 10;
-        _badge.Padding = new Thickness(narrow ? 6 : 9, 5);
-        Padding = new Thickness(narrow ? 8 : Bounds.Width < 240 ? 12 : 14, Padding.Top);
+        // Keep a stacked title and badge within the 72-DIP home card even with Noto CJK.
+        _layout.RowSpacing = compact ? 2 : 0;
+        _badge.Padding = new Thickness(narrow ? 6 : 9, compact ? 3 : 5);
+        Padding = new Thickness(narrow ? 8 : Bounds.Width < 240 ? 12 : 14, 12);
         Grid.SetRow(_badge, compact ? 1 : 0); Grid.SetColumn(_badge, compact ? 1 : 2);
         _badge.HorizontalAlignment = compact ? HorizontalAlignment.Left : HorizontalAlignment.Right;
     }
