@@ -193,6 +193,8 @@ jobs:
                 test "$installed" = "$RELEASE_VERSION"
                 test -x /usr/bin/pingyi-complete
                 test -s /usr/share/applications/pingyi-complete.desktop
+                grep -qx "Exec=pingyi-complete" /usr/share/applications/pingyi-complete.desktop
+                grep -q "原文朗读" /usr/share/applications/pingyi-complete.desktop
                 test ! -e /opt/pingyi-complete/libpingyi-voice.so
                 test ! -e /opt/pingyi-complete/libpingyi-voice-vulkan.so
                 voice_zip="/artifacts/PingYi-QwenTTS-$RELEASE_VERSION-linux-x64.zip"

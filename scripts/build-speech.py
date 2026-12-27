@@ -44,9 +44,12 @@ SDKS = {
 
 def fetch(path, url, digest):
     if not path.is_file():
+        request = urllib.request.Request(url, headers={
+            "User-Agent": "PingYi release builder (https://github.com/qingshihuan/pingyi)"
+        })
         for attempt in range(3):
             try:
-                with urllib.request.urlopen(url, timeout=180) as response, path.open("wb") as out:
+                with urllib.request.urlopen(request, timeout=180) as response, path.open("wb") as out:
                     shutil.copyfileobj(response, out)
                 break
             except OSError:
