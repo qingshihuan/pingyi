@@ -2,6 +2,10 @@
 set -euo pipefail
 
 version="${1:-0.1.0}"
+if [[ ${#version} -gt 64 || ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]; then
+  echo "Expected major.minor.patch with an optional prerelease suffix" >&2
+  exit 2
+fi
 edition="${2:-complete}"
 if [[ "$edition" != "complete" ]]; then
   echo "Only the complete edition is published" >&2
@@ -33,16 +37,23 @@ dotnet publish "$project_root/src/PingYi.App/PingYi.App.csproj" \
   -p:DebugSymbols=false
 
 find "$publish_dir" -type f -name '*.pdb' -delete
+voice_dir="$project_root/artifacts/speech-runtime-build/linux-x64-$version"
+mkdir -p "$voice_dir"
 if [[ "${PINGYI_SPEECH_UBUNTU22_BUILD:-}" == "1" ]]; then
   # Link against the oldest supported glibc. Use the host's .NET SDK for the app.
-  docker run --rm -v "$project_root:/work:ro" -v "$publish_dir:/out" -w /work ubuntu:22.04 bash -eu -c '
+  docker run --rm -v "$project_root:/work:ro" -v "$publish_dir:/out" -v "$voice_dir:/voice" -w /work ubuntu:22.04 bash -eu -c '
     export DEBIAN_FRONTEND=noninteractive
     apt-get update
-    apt-get install -y --no-install-recommends python3 ca-certificates g++ cmake ninja-build git
-    python3 scripts/build-speech.py /out'
+    apt-get install -y --no-install-recommends python3 ca-certificates g++ cmake ninja-build git xz-utils
+    export PINGYI_SPEECH_CACHE=/tmp/speech-cache
+    python3 scripts/build-speech.py /out --voice-output /voice
+    python3 scripts/build-speech.py /out --voice-output /voice --vulkan'
 else
-  python3 "$project_root/scripts/build-speech.py" "$publish_dir"
+  python3 "$project_root/scripts/build-speech.py" "$publish_dir" --voice-output "$voice_dir"
+  python3 "$project_root/scripts/build-speech.py" "$publish_dir" --voice-output "$voice_dir" --vulkan
 fi
+python3 "$project_root/scripts/qwen_tts_component.py" --source "$voice_dir" --publish "$publish_dir" \
+  --assets "$project_root/artifacts" --runtime linux-x64 --version "$version"
 if [[ "$edition" == "complete" ]]; then
   runtime_source="${PINGYI_LLAMA_RUNTIME_SOURCE:-}"
   if [[ -z "$runtime_source" || ! -d "$runtime_source" ]]; then
@@ -63,6 +74,8 @@ python3 "$project_root/scripts/audit-release-dependencies.py" --require-licenses
 python3 "$project_root/scripts/audit-secrets.py" --directory "$publish_dir"
 
 tar -C "$publish_dir" -czf "$project_root/artifacts/$archive_prefix-$version-linux-x64.tar.gz" .
+python3 "$project_root/scripts/qwen_tts_component.py" --verify-release \
+  --assets "$project_root/artifacts" --runtime linux-x64 --version "$version"
 
 rm -rf -- "$deb_root"
 mkdir -p "$deb_root/DEBIAN" "$deb_root/opt/$install_name" \

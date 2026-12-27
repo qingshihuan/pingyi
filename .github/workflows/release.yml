@@ -53,9 +53,9 @@ jobs:
               raise SystemExit("Invalid release version")
           notes = Path("docs/releases") / f"v{version}.md"
           should_build = True
-          if os.environ["GITHUB_EVENT_NAME"] == "push" and os.environ["GITHUB_REF"].startswith("refs/tags/v"):
-              # Publishing a verified draft also creates its tag. Do not rebuild
-              # or replace assets that have already been published for that tag.
+          if os.environ["GITHUB_EVENT_NAME"] == "push" or os.environ["GITHUB_REF"].startswith("refs/tags/v"):
+              # Published desktop packages pin their matching optional runtime by digest.
+              # A workflow-only main push or a re-run must never replace either asset.
               existing = subprocess.run(
                   ["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/releases/tags/v{version}"],
                   capture_output=True, text=True)
@@ -107,6 +107,10 @@ jobs:
           ) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) }
           if (-not $isccCandidates) { throw "Inno Setup installation completed but ISCC.exe was not found." }
           $env:PINGYI_ISCC = $isccCandidates[0]
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Import-Module "$vs\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          $env:PINGYI_SPEECH_CACHE = Join-Path $env:RUNNER_TEMP 'pingyi-speech'
           Write-Host "Using Inno Setup compiler: $env:PINGYI_ISCC"
           python ./scripts/prepare-llama-runtime.py --runtime win-x64 --destination ./artifacts/llama-runtime/win-x64
           ./scripts/publish.ps1 -Runtime win-x64 -Version $env:RELEASE_VERSION -Edition Complete -LlamaRuntimeSource ./artifacts/llama-runtime/win-x64 -BuildInstaller
@@ -120,6 +124,7 @@ jobs:
           if-no-files-found: error
           path: |
             artifacts/PingYi-Complete-*-win-x64.zip
+            artifacts/PingYi-QwenTTS-*-win-x64.zip
             packaging/windows/Output/PingYi-Complete-*-setup.exe
 
   linux:
@@ -188,10 +193,17 @@ jobs:
                 test "$installed" = "$RELEASE_VERSION"
                 test -x /usr/bin/pingyi-complete
                 test -s /usr/share/applications/pingyi-complete.desktop
+                test ! -e /opt/pingyi-complete/libpingyi-voice.so
+                test ! -e /opt/pingyi-complete/libpingyi-voice-vulkan.so
+                voice_zip="/artifacts/PingYi-QwenTTS-$RELEASE_VERSION-linux-x64.zip"
+                grep -Fq "$(sha256sum "$voice_zip" | cut -d " " -f 1)" /opt/pingyi-complete/qwen-tts-runtime.json
+                apt-get install -y --no-install-recommends unzip
+                unzip -q "$voice_zip" -d /tmp/voice
                 for executable in \
                   /opt/pingyi-complete/PingYi.App \
                   /opt/pingyi-complete/libpingyi-audio.so \
-                  /opt/pingyi-complete/libpingyi-voice.so \
+                  /tmp/voice/libpingyi-voice.so \
+                  /tmp/voice/libpingyi-voice-vulkan.so \
                   /opt/pingyi-complete/libsherpa-onnx-c-api.so \
                   /opt/pingyi-complete/libonnxruntime.so \
                   /opt/pingyi-complete/llama-runtime/cpu/llama-server \
@@ -215,6 +227,7 @@ jobs:
           path: |
             artifacts/PingYi-Complete-*-linux-x64.tar.gz
             artifacts/PingYi-Complete-*-linux-x64.deb
+            artifacts/PingYi-QwenTTS-*-linux-x64.zip
 
   publish:
     if: needs.version.outputs.should_build == 'true' && (github.event_name == 'push' || startsWith(github.ref, 'refs/tags/v'))
@@ -254,10 +267,10 @@ jobs:
           destination = Path("release-assets")
           destination.mkdir()
           expected = {
-              f"{prefix}{version}-{suffix}"
-              for prefix in ("PingYi-Complete-",)
+              f"PingYi-Complete-{version}-{suffix}"
               for suffix in ("win-x64.zip", "win-x64-setup.exe", "linux-x64.tar.gz", "linux-x64.deb")
           }
+          expected.update(f"PingYi-QwenTTS-{version}-{rid}.zip" for rid in ("win-x64", "linux-x64"))
           seen = set()
           for source in Path("release-files").rglob("*"):
               if not source.is_file():
@@ -270,6 +283,9 @@ jobs:
               raise SystemExit(f"Missing release assets: {sorted(expected - seen)}")
           print(f"Verified all {len(expected)} expected release packages.")
           PY
+          for rid in win-x64 linux-x64; do
+            python3 scripts/qwen_tts_component.py --verify-release --assets release-assets --runtime "$rid" --version "$RELEASE_VERSION"
+          done
       - name: Generate checksums
         working-directory: release-assets
         run: sha256sum ./* > SHA256SUMS.txt
@@ -283,5 +299,6 @@ jobs:
           draft: false
           make_latest: ${{ github.ref == 'refs/heads/main' && !contains(needs.version.outputs.version, '-') }}
           generate_release_notes: true
+          overwrite_files: false
           fail_on_unmatched_files: true
           files: release-assets/*

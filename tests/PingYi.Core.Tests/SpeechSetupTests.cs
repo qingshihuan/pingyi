@@ -61,6 +61,7 @@ public sealed class SpeechSetupTests
             var provider = Open();
             Assert.True(provider.HasSavedOptions);
             Assert.Equal(new SpeechOptions(Speaker: "Serena", Speed: 125), provider.Options);
+            Assert.True(provider.Options.AutoReadTranslation);
             var hardware = new SpeechHardware(32, 18000, true, TranslationLoad.DedicatedGpu);
             Assert.Equal(provider.Options, SpeechSetup.InitialSelection(provider, hardware));
             foreach (var dictation in new[] { false, true })
@@ -68,6 +69,14 @@ public sealed class SpeechSetupTests
                 var next = provider.Options with { DictationEnabled = dictation, ReadingEnabled = !dictation };
                 provider.Save(next);
                 Assert.Equal(next, Open().Options);
+                var manual = next with { AutoReadTranslation = false };
+                provider.Save(manual);
+                Assert.Equal(manual, Open().Options);
+                var pinned = manual with { ReadingDevice = "cpu", DictationDevice = "gpu" };
+                provider.Save(pinned);
+                Assert.Equal(pinned, Open().Options);
+                provider.Save(next with { AutoReadTranslation = true });
+                Assert.True(Open().Options.AutoReadTranslation);
             }
         }
         finally { root.Delete(true); }

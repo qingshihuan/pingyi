@@ -28,6 +28,11 @@ SPEECH_CPU_RUNTIME = {
     "onnxruntime.dll": "7f66f939a881baf4f46a2216496798edf4a1429878b646d12674aa62f27d8a25",
     "libonnxruntime.so": "4b3607aebd1784b26b6f9b20e4bd974c7ab8287043e4d095cb7d2cb40b5e566e",
 }
+SPEECH_DML_RUNTIME = {
+    "directml.dll": "9c9e6d822561c6c41b90e6994b3e8857cf1d66dbfb1e0c4c799c7c89b4e92da1",
+    "onnxruntime.dll": "e7eedec6a6f26dc39dc948276a75ef6d2bee3fff944d874ceed0bbd3b97bff40",
+    "onnxruntime_providers_shared.dll": "265c8daf29637cb259cac8be9f08f2cd45f3883f0f0e4949cbfddd5b4cbec3b6",
+}
 
 
 def is_native_binary(path: Path) -> bool:
@@ -43,12 +48,20 @@ def find_forbidden_files(root: Path) -> list[Path]:
 
         relative_parts = tuple(part.lower() for part in path.relative_to(root).parts[:-1])
         filename = path.name.lower()
+        if "pingyi-voice" in filename or filename.startswith("pingyi-qwentts-"):
+            forbidden.append(path)
+            continue
+        if relative_parts == ("speech-dml",) and filename in SPEECH_DML_RUNTIME:
+            if (path.is_symlink() or path.parent.is_symlink()
+                    or hashlib.sha256(path.read_bytes()).hexdigest() != SPEECH_DML_RUNTIME[filename]):
+                forbidden.append(path)
+            continue
         if path.parent == root and filename in SPEECH_CPU_RUNTIME and not path.is_symlink():
             if hashlib.sha256(path.read_bytes()).hexdigest() == SPEECH_CPU_RUNTIME[filename]:
                 continue
         has_gpu_runtime_name = is_native_binary(path) and (
             any(token in filename for token in PROPRIETARY_GPU_TOKENS)
-            or filename in {"libcuda.so", "libcuda.dylib"}
+            or filename in {"libcuda.so", "libcuda.dylib", "directml.dll"}
             or filename.startswith("onnxruntime_providers_cuda")
         )
         has_unexpected_vendor_package = any(
@@ -109,7 +122,15 @@ def validate_licenses(root: Path) -> list[str]:
 
     missing = sorted(REQUIRED_LICENSE_COMPONENTS - names)
     if any((root / filename).exists() for filename in SPEECH_CPU_RUNTIME):
-        missing.extend(sorted({"onnx runtime", "qwentts.cpp", "ggml", "miniaudio"} - names))
+        missing.extend(sorted({"onnx runtime", "miniaudio"} - names))
+        component = root / "qwen-tts-runtime.json"
+        if component.is_symlink() or not component.is_file() or not 0 < component.stat().st_size <= 65536:
+            errors.append("Missing or invalid optional Qwen3-TTS runtime manifest")
+    if (root / "speech-dml").exists():
+        missing.extend(sorted({"onnx runtime directml", "microsoft directml"} - names))
+        files = {p.name.lower() for p in (root / "speech-dml").iterdir() if p.is_file()}
+        if not (set(SPEECH_DML_RUNTIME) | {"sherpa-onnx-c-api.dll"}) <= files:
+            errors.append("Incomplete DirectML speech runtime")
     if missing:
         errors.append("required license entries are missing: " + ", ".join(missing))
     all_files = [path for path in root.rglob("*") if path.is_file()]

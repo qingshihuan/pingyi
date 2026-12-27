@@ -190,12 +190,21 @@ def collect_native_runtimes(publish_dir: Path, output: Path) -> list[dict[str, o
         if path.is_file()
     }
     components: list[dict[str, object]] = []
+    dml = publish_dir / "speech-dml"
+    if dml.is_dir():
+        for label, name, version in [("ort", "ONNX Runtime DirectML", "1.24.4"),
+                                     ("directml", "Microsoft DirectML", "1.15.4")]:
+            files = []
+            for prefix in ("LICENSE", "NOTICES"):
+                dest = output / "native" / name / (prefix + ".txt")
+                copy_file(dml / f"{prefix}-{label}.txt", dest)
+                files.append(str(dest.relative_to(output)))
+            components.append({"name": name, "version": version, "kind": "native speech runtime",
+                               "licenseFiles": files})
     if names.intersection({"onnxruntime.dll", "libonnxruntime.so"}):
         for name, version, source in (
             ("ONNX Runtime", "sherpa-onnx 2.0.4 CPU", CURATED_ROOT / "ort-MIT.txt"),
             ("miniaudio", "0.11.26", CURATED_ROOT / "miniaudio.txt"),
-            ("qwentts.cpp", "f7e9ad57", publish_dir / "LICENSE-qwentts.txt"),
-            ("ggml", "9b044a1d", publish_dir / "LICENSE-ggml.txt"),
         ):
             dest = output / "native" / name / "LICENSE.txt"
             copy_file(source, dest)

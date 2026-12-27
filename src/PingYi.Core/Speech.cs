@@ -2,18 +2,24 @@ using System.Text;
 
 namespace PingYi.Core;
 
-public enum SpeechPack { XAsr, QwenAsr, Melo, QwenTts }
+// Keep the original values stable for the worker protocol.
+public enum SpeechPack { XAsr, QwenAsr, Melo, QwenTts, QwenAsrOnnx }
 public sealed record SpeechOptions(SpeechPack Dictation = SpeechPack.XAsr,
     SpeechPack Reading = SpeechPack.Melo, string Speaker = "auto", int Speed = 100)
 {
     public bool DictationEnabled { get; init; } = true;
     public bool ReadingEnabled { get; init; } = true;
+    public bool AutoReadTranslation { get; init; } = true;
+    public string DictationDevice { get; init; } = "auto";
+    public string ReadingDevice { get; init; } = "auto";
     public static readonly string[] Speakers = ["auto", "Vivian", "Serena", "Uncle_Fu", "Dylan",
         "Eric", "Ryan", "Aiden", "Ono_Anna", "Sohee"];
     public SpeechOptions Normalize() => this with
     {
-        Dictation = Dictation == SpeechPack.QwenAsr ? Dictation : SpeechPack.XAsr,
+        Dictation = Dictation is SpeechPack.QwenAsr or SpeechPack.QwenAsrOnnx ? Dictation : SpeechPack.XAsr,
         Reading = Reading == SpeechPack.QwenTts ? Reading : SpeechPack.Melo,
+        DictationDevice = SpeechComputeDevice.Normalize(DictationDevice, Dictation),
+        ReadingDevice = SpeechComputeDevice.Normalize(ReadingDevice, Reading),
         Speaker = Speakers.Contains(Speaker) ? Speaker : "auto",
         Speed = Speed is 75 or 100 or 125 or 150 ? Speed : 100
     };
@@ -52,8 +58,8 @@ public sealed record SpeechOptions(SpeechPack Dictation = SpeechPack.XAsr,
     }
 }
 
-public enum SpeechPhase { Loading, Listening, Recognizing, Speaking, Paused, Finished }
-public sealed record SpeechProgress(SpeechPhase Phase, string Text = "", int Seconds = 0);
+public enum SpeechPhase { Loading, Listening, Recognizing, Speaking, Paused, Finished, Ready }
+public sealed record SpeechProgress(SpeechPhase Phase, string Text = "", int Seconds = 0, string Device = "");
 public sealed record DictationActivity(SpeechPack Pack, SpeechPhase Phase);
 
 public interface ISpeechSession : IDisposable
@@ -68,8 +74,11 @@ public interface ISpeechProvider
     SpeechOptions Options { get; }
     bool HasSavedOptions { get; }
     bool Busy { get; }
+    Task<IReadOnlyList<SpeechComputeDevice>> DetectDevicesAsync(CancellationToken token) =>
+        Task.FromResult<IReadOnlyList<SpeechComputeDevice>>([]);
     SpeechPack? InstallingPack => null;
     bool UsingHuggingFace => false;
+    bool InstallingVoiceRuntime => false;
     DictationActivity? ActiveDictation => null;
     event EventHandler? DictationStatusChanged;
     SpeechPackInfo Inspect(SpeechPack pack);

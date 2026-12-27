@@ -27,8 +27,8 @@ if ($RequireSigning) {
         throw 'ExpectedPublisher must identify the approved certificate publisher.'
     }
 }
-if ($Version.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) {
-    throw "Version contains characters that are invalid in a file name."
+if ($Version.Length -gt 64 -or $Version -notmatch '\A[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z]+(?:[.\-][0-9A-Za-z]+)*)?\z') {
+    throw "Expected major.minor.patch with an optional prerelease suffix."
 }
 $editionSuffix = "-complete"
 if ([string]::IsNullOrWhiteSpace($LlamaRuntimeSource) -or
@@ -56,8 +56,18 @@ dotnet publish (Join-Path $projectRoot "src\PingYi.App\PingYi.App.csproj") `
     -p:DebugType=None `
     -p:DebugSymbols=false
 if ($LASTEXITCODE -ne 0) { throw "Failed to publish PingYi." }
-& $Python (Join-Path $PSScriptRoot "build-speech.py") $output
+$voiceOutput = Join-Path $artifactsRoot "speech-runtime-build/$Runtime-$Version"
+& $Python (Join-Path $PSScriptRoot "build-speech.py") $output --voice-output $voiceOutput
 if ($LASTEXITCODE -ne 0) { throw "Failed to build native speech libraries." }
+& $Python (Join-Path $PSScriptRoot "build-speech.py") $output --vulkan --voice-output $voiceOutput
+if ($LASTEXITCODE -ne 0) { throw "Failed to build the Vulkan voice library." }
+& $Python (Join-Path $PSScriptRoot "qwen_tts_component.py") --source $voiceOutput --publish $output `
+    --runtime $Runtime --version $Version --assets $artifactsRoot
+if ($LASTEXITCODE -ne 0) { throw "Failed to build the Qwen3-TTS runtime package." }
+if ($Runtime -eq "win-x64") {
+    & $Python (Join-Path $PSScriptRoot "build-speech-dml.py") $output
+    if ($LASTEXITCODE -ne 0) { throw "Failed to build the DirectML speech runtime." }
+}
 
 Get-ChildItem -LiteralPath $output -Recurse -File -Filter "*.pdb" | Remove-Item -Force
 
@@ -137,6 +147,11 @@ if ($signing) {
 $archivePrefix = "PingYi-Complete"
 $archive = Join-Path $projectRoot "artifacts\$archivePrefix-$Version-$Runtime.zip"
 Compress-Archive -Path (Join-Path $output "*") -DestinationPath $archive -Force
+if ($Runtime -eq "win-x64") {
+    & $Python (Join-Path $PSScriptRoot "qwen_tts_component.py") --verify-release `
+        --runtime $Runtime --version $Version --assets $artifactsRoot
+    if ($LASTEXITCODE -ne 0) { throw "The Qwen3-TTS runtime does not match the portable application." }
+}
 $publishBytes = (Get-ChildItem -LiteralPath $output -Recurse -File | Measure-Object Length -Sum).Sum
 $archiveBytes = (Get-Item -LiteralPath $archive).Length
 Write-Host ("Release archive: {0} ({1:N1} MB; unpacked {2:N1} MB)" -f $archive, ($archiveBytes / 1MB), ($publishBytes / 1MB))

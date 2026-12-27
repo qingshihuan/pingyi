@@ -1,0 +1,806 @@
+{
+  "metadata": {
+    "date": "2026-12-27",
+    "platform": "Windows 11 x64 26300",
+    "cpu": "Ryzen 9 9950X 16C 32T",
+    "ramGiB": 96,
+    "devices": {
+      "v1": "RX 7900 XT / PCI bus 3 / Vulkan1 / 32.0.32031.5009",
+      "v0": "RX 6650 XT / PCI bus 7 / Vulkan0 / 32.0.21045.35002",
+      "cpu": "CPU only"
+    },
+    "software": "PingYi 0.11.2-local.2",
+    "llama": "b12977",
+    "candidateCommit": "c6811c20a63867038f0cda17ef2db6909a743964",
+    "nativeCommit": "b7ee2e8c7459c3bea99da23e3d178125a7d1713c",
+    "sampleRateHz": 24000,
+    "seedRequested": 42,
+    "temperature": 0.9,
+    "topK": 50,
+    "topP": 1.0,
+    "repeatPenalty": 1.05,
+    "maxTokens": 640,
+    "pcmBytesForFirst": 4096
+  },
+  "files": {
+    "native": [
+      {
+        "file": "talker.gguf",
+        "bytes": 604878080,
+        "sha256": "b3a7e6613d80f8a703c06267fc1e94d48ce91932ab82ab6e31c50f4ca4868e1e"
+      },
+      {
+        "file": "codec.gguf",
+        "bytes": 254974752,
+        "sha256": "cf3788b4d50aaa665fb6e57c170396aae03a3555fea52d2b5d0cda902d658039"
+      }
+    ],
+    "candidate": [
+      {
+        "file": "mmproj-Qwen3-TTS-12Hz-0.6B-CustomVoice-bf16.gguf",
+        "bytes": 603103328,
+        "sha256": "ca81d42b9781a7138fb2ab0170725c29bf5ebbe09c9eb052a8be26e2efe51f77"
+      },
+      {
+        "file": "Qwen3-TTS-12Hz-0.6B-CustomVoice-Q4_K_M.gguf",
+        "bytes": 361028704,
+        "sha256": "3e613240639925654d4d1463aff4935d1b5f48c3501d4e8d1deca7b047e264b9"
+      }
+    ],
+    "engines": [
+      {
+        "file": "pingyi-voice.dll",
+        "bytes": 1911296,
+        "sha256": "85eef48c32ab006c61b05f84ad87148538630f439d37e1e599a82b42e2411a88"
+      },
+      {
+        "file": "pingyi-voice-vulkan.dll",
+        "bytes": 43589120,
+        "sha256": "7dfd49faa718627c87374c6a1b664731cc6601cb8ae86036fa570b19a4248a9f"
+      },
+      {
+        "file": "mtmd.dll",
+        "bytes": 3053568,
+        "sha256": "49594a8cffb786df783f0a563cadc372ce015c12bdfd649567c9b39744cd1473"
+      },
+      {
+        "file": "mtmd.dll",
+        "bytes": 3845120,
+        "sha256": "b31f8d6057c9432c599918afbb72b96a991f14e302e5afec43b5fe65143131a1"
+      }
+    ],
+    "testTools": [
+      {
+        "file": "3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx",
+        "bytes": 28281165,
+        "sha256": "53cab20ba8f2eb2f6e2d89ecc18e88ef3222169b61b4419cbc13666744a4574b"
+      },
+      {
+        "file": "sig_bak_ovr.onnx",
+        "bytes": 1157965,
+        "sha256": "269fbebdb513aa23cddfbb593542ecc540284a91849ac50516870e1ac78f6edd"
+      }
+    ]
+  },
+  "cpuVoiceControl": [
+    {
+      "profile": "stock",
+      "voice": "vivian",
+      "status": 200,
+      "length": 80640,
+      "sha256": "5dc2e8d0f5c9365a4490127412f62f0811b17abc0a0aa24b92ac575226756169"
+    },
+    {
+      "profile": "stock",
+      "voice": "serena",
+      "status": 200,
+      "length": 80640,
+      "sha256": "5dc2e8d0f5c9365a4490127412f62f0811b17abc0a0aa24b92ac575226756169"
+    },
+    {
+      "profile": "stock",
+      "voice": "vivian",
+      "status": 200,
+      "length": 80640,
+      "sha256": "5dc2e8d0f5c9365a4490127412f62f0811b17abc0a0aa24b92ac575226756169"
+    },
+    {
+      "profile": "stock",
+      "voice": "not_a_voice",
+      "status": 200,
+      "length": 80640,
+      "sha256": "5dc2e8d0f5c9365a4490127412f62f0811b17abc0a0aa24b92ac575226756169"
+    },
+    {
+      "profile": "adapt",
+      "voice": "vivian",
+      "status": 200,
+      "length": 96000,
+      "sha256": "198c1439c8abb7844a7401ee44f619b4e3f3a65e04022486f9359963bff79232"
+    },
+    {
+      "profile": "adapt",
+      "voice": "serena",
+      "status": 200,
+      "length": 65280,
+      "sha256": "1fe327e298ae269cd3885ca4182044a36ca4ce1745deda3f838df2c90e4a973f"
+    },
+    {
+      "profile": "adapt",
+      "voice": "vivian",
+      "status": 200,
+      "length": 96000,
+      "sha256": "198c1439c8abb7844a7401ee44f619b4e3f3a65e04022486f9359963bff79232"
+    },
+    {
+      "profile": "adapt",
+      "voice": "not_a_voice",
+      "status": 500
+    }
+  ],
+  "profiles": {
+    "native": "Installed qwentts.cpp DLL, original weights, AMD compatibility settings for Vulkan",
+    "adapt": "Test-only named voice adapter, 2048 context, default batches, 4 threads",
+    "stock": "Unmodified server, standard voice parameter, first nine zh requests for summary, last three controls excluded",
+    "compact": "Adapter, 1024 context, 256 batch, 128 microbatch, 4 threads, AMD compatibility flags, full set",
+    "tuned": "Same GPU settings as compact, nine-request subset",
+    "cpu16": "Adapter, 2048 context, default batches, 16 threads",
+    "small8": "Adapter, 1024 context, 256 batch, 128 microbatch, 8 threads",
+    "small16": "Adapter, 1024 context, 256 batch, 128 microbatch, 16 threads",
+    "launch": "Native vs GPU compact or CPU small16. Three fresh processes each, OS caches retained."
+  },
+  "launches": [
+    {
+      "device": "v1",
+      "profile": "native",
+      "processToPcmS": [
+        1.04,
+        1.0711,
+        1.0867
+      ],
+      "medianS": 1.0711
+    },
+    {
+      "device": "v1",
+      "profile": "llama",
+      "processToPcmS": [
+        3.2255,
+        3.2457,
+        3.2824
+      ],
+      "medianS": 3.2457
+    },
+    {
+      "device": "v0",
+      "profile": "native",
+      "processToPcmS": [
+        1.0908,
+        1.1134,
+        1.084
+      ],
+      "medianS": 1.0908
+    },
+    {
+      "device": "v0",
+      "profile": "llama",
+      "processToPcmS": [
+        4.3808,
+        4.3673,
+        4.3175
+      ],
+      "medianS": 4.3673
+    },
+    {
+      "device": "cpu",
+      "profile": "native",
+      "processToPcmS": [
+        0.766,
+        0.7653,
+        0.7648
+      ],
+      "medianS": 0.7653
+    },
+    {
+      "device": "cpu",
+      "profile": "llama",
+      "processToPcmS": [
+        6.3071,
+        6.4391,
+        6.22
+      ],
+      "medianS": 6.3071
+    }
+  ],
+  "negativeControl": {
+    "stock": 200,
+    "adapt": 500
+  },
+  "groups": [
+    {
+      "profile": "native-v1",
+      "summary": {
+        "n": 29,
+        "sumAudioS": 151.92,
+        "sumSynthS": 16.3735,
+        "speedX": 9.2784,
+        "medianFirstMs": 18.5,
+        "medianTotalMs": 546.3,
+        "selectedVramMiB": 1834.3,
+        "crossMatches": 27,
+        "meanDns": 3.3253,
+        "zh": {
+          "errors": 0,
+          "units": 315
+        },
+        "en": {
+          "errors": 1,
+          "units": 108
+        }
+      },
+      "monitorSamples": 572,
+      "peakMiB": {
+        "workingSet": 906.5,
+        "private": 2218.4,
+        "bothGpu": 1867.5,
+        "rx7900xt": 1834.3,
+        "rx6650xt": 33.2
+      },
+      "records": [
+        {"voice": "vivian", "prompt": "zh", "audioS": 5.84, "firstMs": 19.2, "totalMs": 621.5, "crossBest": "vivian", "cosine": 0.7277, "sameBest": "vivian", "units": 17, "errors": 0, "dns": 3.3746, "rms": 0.09737, "peak": 0.74899, "clipped": 0},
+        {"voice": "serena", "prompt": "zh", "audioS": 4.24, "firstMs": 18.4, "totalMs": 457.1, "crossBest": "serena", "cosine": 0.6384, "sameBest": "serena", "units": 17, "errors": 0, "dns": 3.1605, "rms": 0.03634, "peak": 0.29713, "clipped": 0},
+        {"voice": "uncle_fu", "prompt": "zh", "audioS": 6.64, "firstMs": 18.2, "totalMs": 701.7, "crossBest": "uncle_fu", "cosine": 0.7438, "sameBest": "uncle_fu", "units": 17, "errors": 0, "dns": 3.5456, "rms": 0.06974, "peak": 0.40858, "clipped": 0},
+        {"voice": "dylan", "prompt": "zh", "audioS": 5.12, "firstMs": 18.6, "totalMs": 548.0, "crossBest": "dylan", "cosine": 0.692, "sameBest": "dylan", "units": 17, "errors": 0, "dns": 3.3151, "rms": 0.05832, "peak": 0.51878, "clipped": 0},
+        {"voice": "eric", "prompt": "zh", "audioS": 4.08, "firstMs": 18.5, "totalMs": 444.9, "crossBest": "eric", "cosine": 0.7097, "sameBest": "eric", "units": 17, "errors": 0, "dns": 3.3009, "rms": 0.04713, "peak": 0.3681, "clipped": 0},
+        {"voice": "ryan", "prompt": "zh", "audioS": 5.84, "firstMs": 19.0, "totalMs": 630.6, "crossBest": "ryan", "cosine": 0.6095, "sameBest": "ryan", "units": 17, "errors": 0, "dns": 3.3922, "rms": 0.06063, "peak": 0.39991, "clipped": 0},
+        {"voice": "aiden", "prompt": "zh", "audioS": 4.48, "firstMs": 19.0, "totalMs": 492.8, "crossBest": "aiden", "cosine": 0.7149, "sameBest": "aiden", "units": 17, "errors": 0, "dns": 3.3948, "rms": 0.10739, "peak": 0.65255, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "zh", "audioS": 9.44, "firstMs": 18.8, "totalMs": 1023.5, "crossBest": "ono_anna", "cosine": 0.6737, "sameBest": "ono_anna", "units": 17, "errors": 0, "dns": 3.3435, "rms": 0.01971, "peak": 0.16917, "clipped": 0},
+        {"voice": "sohee", "prompt": "zh", "audioS": 4.8, "firstMs": 19.8, "totalMs": 532.4, "crossBest": "sohee", "cosine": 0.7172, "sameBest": "sohee", "units": 17, "errors": 0, "dns": 3.3018, "rms": 0.08255, "peak": 0.62882, "clipped": 0},
+        {"voice": "vivian", "prompt": "en", "audioS": 4.8, "firstMs": 18.9, "totalMs": 522.0, "crossBest": "vivian", "cosine": 0.5128, "sameBest": "vivian", "units": 12, "errors": 0, "dns": 3.392, "rms": 0.0886, "peak": 0.62275, "clipped": 0},
+        {"voice": "serena", "prompt": "en", "audioS": 4.96, "firstMs": 18.2, "totalMs": 533.3, "crossBest": "sohee", "cosine": 0.341, "sameBest": "serena", "units": 12, "errors": 0, "dns": 3.3994, "rms": 0.04927, "peak": 0.34611, "clipped": 0},
+        {"voice": "uncle_fu", "prompt": "en", "audioS": 5.6, "firstMs": 18.2, "totalMs": 601.1, "crossBest": "uncle_fu", "cosine": 0.4791, "sameBest": "uncle_fu", "units": 12, "errors": 0, "dns": 3.4325, "rms": 0.08166, "peak": 0.65877, "clipped": 0},
+        {"voice": "dylan", "prompt": "en", "audioS": 5.12, "firstMs": 18.1, "totalMs": 546.3, "crossBest": "dylan", "cosine": 0.4732, "sameBest": "dylan", "units": 12, "errors": 0, "dns": 3.5127, "rms": 0.04644, "peak": 0.69556, "clipped": 0},
+        {"voice": "eric", "prompt": "en", "audioS": 4.08, "firstMs": 18.1, "totalMs": 442.1, "crossBest": "eric", "cosine": 0.5205, "sameBest": "eric", "units": 12, "errors": 0, "dns": 3.364, "rms": 0.06782, "peak": 0.66792, "clipped": 0},
+        {"voice": "ryan", "prompt": "en", "audioS": 4.24, "firstMs": 18.5, "totalMs": 459.3, "crossBest": "ryan", "cosine": 0.5677, "sameBest": "ryan", "units": 12, "errors": 0, "dns": 3.3644, "rms": 0.06264, "peak": 0.55512, "clipped": 0},
+        {"voice": "aiden", "prompt": "en", "audioS": 3.36, "firstMs": 18.4, "totalMs": 369.2, "crossBest": "aiden", "cosine": 0.5606, "sameBest": "aiden", "units": 12, "errors": 0, "dns": 3.3589, "rms": 0.10103, "peak": 0.72552, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "en", "audioS": 4.24, "firstMs": 18.1, "totalMs": 461.2, "crossBest": "sohee", "cosine": 0.3244, "sameBest": "ono_anna", "units": 12, "errors": 0, "dns": 3.0816, "rms": 0.02759, "peak": 0.21106, "clipped": 0},
+        {"voice": "sohee", "prompt": "en", "audioS": 5.44, "firstMs": 18.5, "totalMs": 592.1, "crossBest": "sohee", "cosine": 0.561, "sameBest": "sohee", "units": 12, "errors": 1, "dns": 3.2546, "rms": 0.09085, "peak": 0.72396, "clipped": 0},
+        {"voice": "vivian", "prompt": "zh2", "audioS": 5.28, "firstMs": 18.5, "totalMs": 570.1, "crossBest": "vivian", "cosine": 0.7515, "sameBest": "vivian", "units": 18, "errors": 0, "dns": 3.2074, "rms": 0.09027, "peak": 0.69384, "clipped": 0},
+        {"voice": "serena", "prompt": "zh2", "audioS": 4.0, "firstMs": 18.4, "totalMs": 437.5, "crossBest": "serena", "cosine": 0.6548, "sameBest": "serena", "units": 18, "errors": 0, "dns": 3.372, "rms": 0.03889, "peak": 0.25806, "clipped": 0},
+        {"voice": "uncle_fu", "prompt": "zh2", "audioS": 6.24, "firstMs": 18.3, "totalMs": 673.8, "crossBest": "uncle_fu", "cosine": 0.6784, "sameBest": "uncle_fu", "units": 18, "errors": 0, "dns": 3.4441, "rms": 0.0317, "peak": 0.37779, "clipped": 0},
+        {"voice": "dylan", "prompt": "zh2", "audioS": 4.72, "firstMs": 18.3, "totalMs": 505.1, "crossBest": "dylan", "cosine": 0.7083, "sameBest": "dylan", "units": 18, "errors": 0, "dns": 3.4203, "rms": 0.07048, "peak": 0.50887, "clipped": 0},
+        {"voice": "eric", "prompt": "zh2", "audioS": 4.08, "firstMs": 18.8, "totalMs": 439.7, "crossBest": "eric", "cosine": 0.7701, "sameBest": "eric", "units": 18, "errors": 0, "dns": 3.243, "rms": 0.04484, "peak": 0.48833, "clipped": 0},
+        {"voice": "ryan", "prompt": "zh2", "audioS": 6.72, "firstMs": 18.1, "totalMs": 716.3, "crossBest": "ryan", "cosine": 0.5606, "sameBest": "ryan", "units": 18, "errors": 0, "dns": 2.7479, "rms": 0.04936, "peak": 0.41435, "clipped": 0},
+        {"voice": "aiden", "prompt": "zh2", "audioS": 4.72, "firstMs": 19.0, "totalMs": 507.6, "crossBest": "aiden", "cosine": 0.6719, "sameBest": "aiden", "units": 18, "errors": 0, "dns": 3.2977, "rms": 0.06505, "peak": 0.40984, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "zh2", "audioS": 5.84, "firstMs": 18.2, "totalMs": 619.7, "crossBest": "ono_anna", "cosine": 0.4852, "sameBest": "ono_anna", "units": 18, "errors": 0, "dns": 3.1649, "rms": 0.01405, "peak": 0.08533, "clipped": 0},
+        {"voice": "sohee", "prompt": "zh2", "audioS": 6.24, "firstMs": 18.4, "totalMs": 666.1, "crossBest": "sohee", "cosine": 0.6631, "sameBest": "sohee", "units": 18, "errors": 0, "dns": 3.4773, "rms": 0.11527, "peak": 0.85734, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "ja", "audioS": 5.92, "firstMs": 20.5, "totalMs": 635.5, "crossBest": "ono_anna", "cosine": 0.7639, "sameBest": null, "dns": 3.318, "rms": 0.0305, "peak": 0.22859, "clipped": 0},
+        {"voice": "sohee", "prompt": "ko", "audioS": 5.84, "firstMs": 21.2, "totalMs": 623.0, "crossBest": "sohee", "cosine": 0.7391, "sameBest": null, "dns": 3.4529, "rms": 0.06164, "peak": 0.62136, "clipped": 0}
+      ]
+    },
+    {
+      "profile": "compact-v1",
+      "summary": {
+        "n": 29,
+        "sumAudioS": 165.68,
+        "sumSynthS": 37.6408,
+        "speedX": 4.4016,
+        "medianFirstMs": 1265.2,
+        "medianTotalMs": 1286.7,
+        "selectedVramMiB": 2060.4,
+        "crossMatches": 28,
+        "meanDns": 3.3586,
+        "zh": {
+          "errors": 1,
+          "units": 315
+        },
+        "en": {
+          "errors": 0,
+          "units": 108
+        }
+      },
+      "monitorSamples": 1330,
+      "peakMiB": {
+        "workingSet": 1204.3,
+        "private": 3261.9,
+        "bothGpu": 2093.6,
+        "rx7900xt": 2060.4,
+        "rx6650xt": 33.2
+      },
+      "records": [
+        {"voice": "vivian", "prompt": "zh", "audioS": 6.08, "firstMs": 1276.5, "totalMs": 1411.8, "crossBest": "vivian", "cosine": 0.6439, "sameBest": "vivian", "units": 17, "errors": 1, "dns": 3.3562, "rms": 0.10043, "peak": 0.60078, "clipped": 0},
+        {"voice": "serena", "prompt": "zh", "audioS": 6.72, "firstMs": 1271.5, "totalMs": 1542.9, "crossBest": "serena", "cosine": 0.491, "sameBest": "serena", "units": 17, "errors": 0, "dns": 3.0644, "rms": 0.05639, "peak": 0.44624, "clipped": 0},
+        {"voice": "uncle_fu", "prompt": "zh", "audioS": 6.0, "firstMs": 1265.2, "totalMs": 1386.5, "crossBest": "uncle_fu", "cosine": 0.7198, "sameBest": "uncle_fu", "units": 17, "errors": 0, "dns": 3.5136, "rms": 0.04122, "peak": 0.3241, "clipped": 0},
+        {"voice": "dylan", "prompt": "zh", "audioS": 6.16, "firstMs": 1282.8, "totalMs": 1440.1, "crossBest": "dylan", "cosine": 0.6951, "sameBest": "dylan", "units": 17, "errors": 0, "dns": 3.4265, "rms": 0.02938, "peak": 0.22436, "clipped": 0},
+        {"voice": "eric", "prompt": "zh", "audioS": 4.4, "firstMs": 990.7, "totalMs": 1005.9, "crossBest": "eric", "cosine": 0.7033, "sameBest": "eric", "units": 17, "errors": 0, "dns": 3.2794, "rms": 0.05135, "peak": 0.39627, "clipped": 0},
+        {"voice": "ryan", "prompt": "zh", "audioS": 5.52, "firstMs": 1223.2, "totalMs": 1223.8, "crossBest": "ryan", "cosine": 0.7, "sameBest": "ryan", "units": 17, "errors": 0, "dns": 3.3126, "rms": 0.09513, "peak": 0.74295, "clipped": 0},
+        {"voice": "aiden", "prompt": "zh", "audioS": 4.96, "firstMs": 1110.6, "totalMs": 1111.0, "crossBest": "aiden", "cosine": 0.7343, "sameBest": "aiden", "units": 17, "errors": 0, "dns": 3.3932, "rms": 0.11386, "peak": 0.60459, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "zh", "audioS": 7.28, "firstMs": 1266.9, "totalMs": 1648.9, "crossBest": "ono_anna", "cosine": 0.6648, "sameBest": "ono_anna", "units": 17, "errors": 0, "dns": 3.2279, "rms": 0.01525, "peak": 0.10945, "clipped": 0},
+        {"voice": "sohee", "prompt": "zh", "audioS": 7.84, "firstMs": 1286.7, "totalMs": 1790.7, "crossBest": "sohee", "cosine": 0.6213, "sameBest": "sohee", "units": 17, "errors": 0, "dns": 3.457, "rms": 0.06558, "peak": 0.49534, "clipped": 0},
+        {"voice": "vivian", "prompt": "en", "audioS": 4.96, "firstMs": 1106.3, "totalMs": 1106.7, "crossBest": "vivian", "cosine": 0.5187, "sameBest": "vivian", "units": 12, "errors": 0, "dns": 3.4029, "rms": 0.08813, "peak": 0.62465, "clipped": 0},
+        {"voice": "serena", "prompt": "en", "audioS": 6.16, "firstMs": 1276.7, "totalMs": 1427.8, "crossBest": "serena", "cosine": 0.3437, "sameBest": "serena", "units": 12, "errors": 0, "dns": 3.3667, "rms": 0.03309, "peak": 0.31897, "clipped": 0},
+        {"voice": "uncle_fu", "prompt": "en", "audioS": 6.8, "firstMs": 1264.3, "totalMs": 1551.4, "crossBest": "uncle_fu", "cosine": 0.5784, "sameBest": "uncle_fu", "units": 12, "errors": 0, "dns": 3.4329, "rms": 0.06491, "peak": 0.65482, "clipped": 0},
+        {"voice": "dylan", "prompt": "en", "audioS": 6.24, "firstMs": 1272.7, "totalMs": 1443.2, "crossBest": "dylan", "cosine": 0.5578, "sameBest": "dylan", "units": 12, "errors": 0, "dns": 3.4492, "rms": 0.03988, "peak": 0.4969, "clipped": 0},
+        {"voice": "eric", "prompt": "en", "audioS": 6.24, "firstMs": 1268.3, "totalMs": 1434.4, "crossBest": "eric", "cosine": 0.5666, "sameBest": "eric", "units": 12, "errors": 0, "dns": 3.4268, "rms": 0.06522, "peak": 0.58413, "clipped": 0},
+        {"voice": "ryan", "prompt": "en", "audioS": 6.72, "firstMs": 1276.6, "totalMs": 1541.7, "crossBest": "ryan", "cosine": 0.6006, "sameBest": "ryan", "units": 12, "errors": 0, "dns": 3.2495, "rms": 0.03169, "peak": 0.24505, "clipped": 0},
+        {"voice": "aiden", "prompt": "en", "audioS": 3.76, "firstMs": 853.8, "totalMs": 854.1, "crossBest": "aiden", "cosine": 0.4771, "sameBest": "aiden", "units": 12, "errors": 0, "dns": 3.1055, "rms": 0.08839, "peak": 0.40811, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "en", "audioS": 4.56, "firstMs": 1030.1, "totalMs": 1042.4, "crossBest": "sohee", "cosine": 0.3694, "sameBest": "ono_anna", "units": 12, "errors": 0, "dns": 3.3631, "rms": 0.02823, "peak": 0.25289, "clipped": 0},
+        {"voice": "sohee", "prompt": "en", "audioS": 6.0, "firstMs": 1269.7, "totalMs": 1390.9, "crossBest": "sohee", "cosine": 0.5268, "sameBest": "sohee", "units": 12, "errors": 0, "dns": 3.3642, "rms": 0.05594, "peak": 0.50257, "clipped": 0},
+        {"voice": "vivian", "prompt": "zh2", "audioS": 4.8, "firstMs": 1070.2, "totalMs": 1070.5, "crossBest": "vivian", "cosine": 0.7434, "sameBest": "vivian", "units": 18, "errors": 0, "dns": 3.3054, "rms": 0.09657, "peak": 0.76268, "clipped": 0},
+        {"voice": "serena", "prompt": "zh2", "audioS": 5.76, "firstMs": 1270.6, "totalMs": 1271.1, "crossBest": "serena", "cosine": 0.6347, "sameBest": "serena", "units": 18, "errors": 0, "dns": 3.542, "rms": 0.0344, "peak": 0.25731, "clipped": 0},
+        {"voice": "uncle_fu", "prompt": "zh2", "audioS": 4.32, "firstMs": 965.5, "totalMs": 965.8, "crossBest": "uncle_fu", "cosine": 0.6776, "sameBest": "uncle_fu", "units": 18, "errors": 0, "dns": 3.5111, "rms": 0.10448, "peak": 0.5888, "clipped": 0},
+        {"voice": "dylan", "prompt": "zh2", "audioS": 5.76, "firstMs": 1286.3, "totalMs": 1286.7, "crossBest": "dylan", "cosine": 0.6502, "sameBest": "dylan", "units": 18, "errors": 0, "dns": 3.5271, "rms": 0.05196, "peak": 0.39452, "clipped": 0},
+        {"voice": "eric", "prompt": "zh2", "audioS": 4.32, "firstMs": 979.6, "totalMs": 980.0, "crossBest": "eric", "cosine": 0.7512, "sameBest": "eric", "units": 18, "errors": 0, "dns": 3.3517, "rms": 0.05656, "peak": 0.52296, "clipped": 0},
+        {"voice": "ryan", "prompt": "zh2", "audioS": 5.36, "firstMs": 1183.2, "totalMs": 1183.7, "crossBest": "ryan", "cosine": 0.8033, "sameBest": "ryan", "units": 18, "errors": 0, "dns": 3.422, "rms": 0.06944, "peak": 0.55713, "clipped": 0},
+        {"voice": "aiden", "prompt": "zh2", "audioS": 4.0, "firstMs": 901.7, "totalMs": 902.0, "crossBest": "aiden", "cosine": 0.7864, "sameBest": "aiden", "units": 18, "errors": 0, "dns": 3.3962, "rms": 0.09527, "peak": 0.51947, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "zh2", "audioS": 8.4, "firstMs": 1268.0, "totalMs": 1884.9, "crossBest": "ono_anna", "cosine": 0.6471, "sameBest": "ono_anna", "units": 18, "errors": 0, "dns": 3.1624, "rms": 0.00784, "peak": 0.06763, "clipped": 0},
+        {"voice": "sohee", "prompt": "zh2", "audioS": 6.08, "firstMs": 1270.6, "totalMs": 1408.0, "crossBest": "sohee", "cosine": 0.8331, "sameBest": "sohee", "units": 18, "errors": 0, "dns": 3.4708, "rms": 0.05426, "peak": 0.52655, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "ja", "audioS": 5.44, "firstMs": 1201.8, "totalMs": 1202.3, "crossBest": "ono_anna", "cosine": 0.7366, "sameBest": null, "dns": 3.2176, "rms": 0.03323, "peak": 0.18389, "clipped": 0},
+        {"voice": "sohee", "prompt": "ko", "audioS": 5.04, "firstMs": 1131.2, "totalMs": 1131.6, "crossBest": "sohee", "cosine": 0.6682, "sameBest": null, "dns": 3.3012, "rms": 0.05474, "peak": 0.39416, "clipped": 0}
+      ]
+    },
+    {
+      "profile": "native-v0",
+      "summary": {
+        "n": 9,
+        "sumAudioS": 46.24,
+        "sumSynthS": 9.8694,
+        "speedX": 4.6852,
+        "medianFirstMs": 38.2,
+        "medianTotalMs": 997.3,
+        "selectedVramMiB": 1797.6,
+        "crossMatches": 9,
+        "zh": {
+          "errors": 0,
+          "units": 105
+        },
+        "en": {
+          "errors": 0,
+          "units": 36
+        }
+      },
+      "monitorSamples": 517,
+      "peakMiB": {
+        "workingSet": 994.5,
+        "private": 2193.1,
+        "bothGpu": 1806.5,
+        "rx7900xt": 8.9,
+        "rx6650xt": 1797.6
+      },
+      "records": [
+        {"voice": "vivian", "prompt": "zh", "audioS": 5.84, "firstMs": 40.3, "totalMs": 1240.9, "crossBest": "vivian", "cosine": 0.7695, "sameBest": "vivian", "units": 17, "errors": 0, "rms": 0.09623, "peak": 0.80734, "clipped": 0},
+        {"voice": "ryan", "prompt": "en", "audioS": 4.08, "firstMs": 38.3, "totalMs": 860.5, "crossBest": "ryan", "cosine": 0.5239, "sameBest": "ryan", "units": 12, "errors": 0, "rms": 0.05335, "peak": 0.42289, "clipped": 0},
+        {"voice": "uncle_fu", "prompt": "zh2", "audioS": 5.52, "firstMs": 38.1, "totalMs": 1166.5, "crossBest": "uncle_fu", "cosine": 0.6833, "sameBest": "uncle_fu", "units": 18, "errors": 0, "rms": 0.03258, "peak": 0.37779, "clipped": 0},
+        {"voice": "serena", "prompt": "zh", "audioS": 4.24, "firstMs": 37.8, "totalMs": 925.0, "crossBest": "serena", "cosine": 0.6384, "sameBest": "serena", "units": 17, "errors": 0, "rms": 0.03634, "peak": 0.29713, "clipped": 0},
+        {"voice": "aiden", "prompt": "en", "audioS": 4.08, "firstMs": 38.0, "totalMs": 881.7, "crossBest": "aiden", "cosine": 0.6147, "sameBest": "aiden", "units": 12, "errors": 0, "rms": 0.09144, "peak": 0.56115, "clipped": 0},
+        {"voice": "eric", "prompt": "zh2", "audioS": 3.68, "firstMs": 38.4, "totalMs": 791.3, "crossBest": "eric", "cosine": 0.765, "sameBest": "eric", "units": 18, "errors": 0, "rms": 0.04601, "peak": 0.48832, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "zh", "audioS": 9.44, "firstMs": 35.9, "totalMs": 1999.3, "crossBest": "ono_anna", "cosine": 0.6736, "sameBest": "ono_anna", "units": 17, "errors": 0, "rms": 0.01971, "peak": 0.16917, "clipped": 0},
+        {"voice": "sohee", "prompt": "en", "audioS": 4.64, "firstMs": 38.3, "totalMs": 997.3, "crossBest": "sohee", "cosine": 0.6142, "sameBest": "sohee", "units": 12, "errors": 0, "rms": 0.07692, "peak": 0.72396, "clipped": 0},
+        {"voice": "dylan", "prompt": "zh2", "audioS": 4.72, "firstMs": 38.2, "totalMs": 1006.9, "crossBest": "dylan", "cosine": 0.7083, "sameBest": "dylan", "units": 18, "errors": 0, "rms": 0.07048, "peak": 0.50888, "clipped": 0}
+      ]
+    },
+    {
+      "profile": "tuned-v0",
+      "summary": {
+        "n": 9,
+        "sumAudioS": 51.04,
+        "sumSynthS": 24.5489,
+        "speedX": 2.0791,
+        "medianFirstMs": 2611.4,
+        "medianTotalMs": 3045.3,
+        "selectedVramMiB": 2021.9,
+        "crossMatches": 9,
+        "meanDns": 3.3967,
+        "zh": {
+          "errors": 0,
+          "units": 105
+        },
+        "en": {
+          "errors": 2,
+          "units": 36
+        }
+      },
+      "monitorSamples": 987,
+      "peakMiB": {
+        "workingSet": 1203.1,
+        "private": 3198.2,
+        "bothGpu": 2030.9,
+        "rx7900xt": 8.9,
+        "rx6650xt": 2021.9
+      },
+      "records": [
+        {"voice": "vivian", "prompt": "zh", "audioS": 6.72, "firstMs": 2714.4, "totalMs": 3354.0, "crossBest": "vivian", "cosine": 0.6328, "sameBest": "vivian", "units": 17, "errors": 0, "dns": 3.3983, "rms": 0.08265, "peak": 0.57491, "clipped": 0},
+        {"voice": "ryan", "prompt": "en", "audioS": 5.28, "firstMs": 2476.2, "totalMs": 2476.7, "crossBest": "ryan", "cosine": 0.5778, "sameBest": "ryan", "units": 12, "errors": 0, "dns": 3.4233, "rms": 0.05998, "peak": 0.48796, "clipped": 0},
+        {"voice": "uncle_fu", "prompt": "zh2", "audioS": 4.56, "firstMs": 2205.3, "totalMs": 2205.7, "crossBest": "uncle_fu", "cosine": 0.6296, "sameBest": "uncle_fu", "units": 18, "errors": 0, "dns": 3.4613, "rms": 0.08892, "peak": 0.68672, "clipped": 0},
+        {"voice": "serena", "prompt": "zh", "audioS": 6.16, "firstMs": 2693.0, "totalMs": 3096.3, "crossBest": "serena", "cosine": 0.6398, "sameBest": "serena", "units": 17, "errors": 0, "dns": 3.5078, "rms": 0.06842, "peak": 0.45155, "clipped": 0},
+        {"voice": "aiden", "prompt": "en", "audioS": 3.68, "firstMs": 1737.2, "totalMs": 1737.4, "crossBest": "aiden", "cosine": 0.4578, "sameBest": "aiden", "units": 12, "errors": 0, "dns": 3.2618, "rms": 0.10153, "peak": 0.40804, "clipped": 0},
+        {"voice": "eric", "prompt": "zh2", "audioS": 4.24, "firstMs": 1807.6, "totalMs": 1832.5, "crossBest": "eric", "cosine": 0.7736, "sameBest": "eric", "units": 18, "errors": 0, "dns": 3.2661, "rms": 0.07872, "peak": 0.75144, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "zh", "audioS": 6.64, "firstMs": 2640.5, "totalMs": 3203.5, "crossBest": "ono_anna", "cosine": 0.5753, "sameBest": "ono_anna", "units": 17, "errors": 0, "dns": 3.2921, "rms": 0.05416, "peak": 0.38132, "clipped": 0},
+        {"voice": "sohee", "prompt": "en", "audioS": 7.6, "firstMs": 2611.4, "totalMs": 3597.5, "crossBest": "sohee", "cosine": 0.4713, "sameBest": "sohee", "units": 12, "errors": 2, "dns": 3.4368, "rms": 0.05152, "peak": 0.48822, "clipped": 0},
+        {"voice": "dylan", "prompt": "zh2", "audioS": 6.16, "firstMs": 2640.5, "totalMs": 3045.3, "crossBest": "dylan", "cosine": 0.6574, "sameBest": "dylan", "units": 18, "errors": 0, "dns": 3.5226, "rms": 0.04812, "peak": 0.4161, "clipped": 0}
+      ]
+    },
+    {
+      "profile": "native-cpu",
+      "summary": {
+        "n": 9,
+        "sumAudioS": 45.6,
+        "sumSynthS": 21.8145,
+        "speedX": 2.0904,
+        "medianFirstMs": 70.4,
+        "medianTotalMs": 2633.6,
+        "selectedVramMiB": 0.0,
+        "crossMatches": 9,
+        "zh": {
+          "errors": 1,
+          "units": 105
+        },
+        "en": {
+          "errors": 0,
+          "units": 36
+        }
+      },
+      "monitorSamples": 786,
+      "peakMiB": {
+        "workingSet": 2589.4,
+        "private": 2043.9,
+        "bothGpu": 0.0,
+        "rx7900xt": 0.0,
+        "rx6650xt": 0.0
+      },
+      "records": [
+        {"voice": "vivian", "prompt": "zh", "audioS": 5.76, "firstMs": 73.5, "totalMs": 2749.6, "crossBest": "vivian", "cosine": 0.7888, "sameBest": "vivian", "units": 17, "errors": 0, "rms": 0.10534, "peak": 0.80198, "clipped": 0},
+        {"voice": "ryan", "prompt": "en", "audioS": 4.88, "firstMs": 73.0, "totalMs": 2633.6, "crossBest": "ryan", "cosine": 0.5739, "sameBest": "ryan", "units": 12, "errors": 0, "rms": 0.10304, "peak": 0.7578, "clipped": 0},
+        {"voice": "uncle_fu", "prompt": "zh2", "audioS": 6.08, "firstMs": 70.2, "totalMs": 2876.6, "crossBest": "uncle_fu", "cosine": 0.7279, "sameBest": "uncle_fu", "units": 18, "errors": 0, "rms": 0.03089, "peak": 0.2958, "clipped": 0},
+        {"voice": "serena", "prompt": "zh", "audioS": 4.4, "firstMs": 66.9, "totalMs": 2123.8, "crossBest": "serena", "cosine": 0.6406, "sameBest": "serena", "units": 17, "errors": 0, "rms": 0.04251, "peak": 0.27868, "clipped": 0},
+        {"voice": "aiden", "prompt": "en", "audioS": 3.92, "firstMs": 67.3, "totalMs": 1743.2, "crossBest": "aiden", "cosine": 0.5885, "sameBest": "aiden", "units": 12, "errors": 0, "rms": 0.08625, "peak": 0.48113, "clipped": 0},
+        {"voice": "eric", "prompt": "zh2", "audioS": 4.72, "firstMs": 70.4, "totalMs": 2179.6, "crossBest": "eric", "cosine": 0.7967, "sameBest": "eric", "units": 18, "errors": 0, "rms": 0.10242, "peak": 0.74149, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "zh", "audioS": 6.16, "firstMs": 78.9, "totalMs": 2862.8, "crossBest": "ono_anna", "cosine": 0.6484, "sameBest": "ono_anna", "units": 17, "errors": 1, "rms": 0.02228, "peak": 0.16441, "clipped": 0},
+        {"voice": "sohee", "prompt": "en", "audioS": 5.76, "firstMs": 66.7, "totalMs": 2693.9, "crossBest": "sohee", "cosine": 0.516, "sameBest": "sohee", "units": 12, "errors": 0, "rms": 0.06077, "peak": 0.39903, "clipped": 0},
+        {"voice": "dylan", "prompt": "zh2", "audioS": 3.92, "firstMs": 71.3, "totalMs": 1951.4, "crossBest": "dylan", "cosine": 0.6826, "sameBest": "dylan", "units": 18, "errors": 0, "rms": 0.06948, "peak": 0.42846, "clipped": 0}
+      ]
+    },
+    {
+      "profile": "small16-cpu",
+      "summary": {
+        "n": 9,
+        "sumAudioS": 50.48,
+        "sumSynthS": 51.4166,
+        "speedX": 0.9818,
+        "medianFirstMs": 5484.8,
+        "medianTotalMs": 5485.3,
+        "selectedVramMiB": 0.0,
+        "crossMatches": 9,
+        "zh": {
+          "errors": 0,
+          "units": 105
+        },
+        "en": {
+          "errors": 0,
+          "units": 36
+        }
+      },
+      "monitorSamples": 1865,
+      "peakMiB": {
+        "workingSet": 2861.2,
+        "private": 2899.5,
+        "bothGpu": 0.0,
+        "rx7900xt": 0.0,
+        "rx6650xt": 0.0
+      },
+      "records": [
+        {"voice": "vivian", "prompt": "zh", "audioS": 5.76, "firstMs": 5618.1, "totalMs": 5618.6, "crossBest": "vivian", "cosine": 0.7389, "sameBest": "vivian", "units": 17, "errors": 0, "rms": 0.09353, "peak": 0.67861, "clipped": 0},
+        {"voice": "ryan", "prompt": "en", "audioS": 5.44, "firstMs": 5343.1, "totalMs": 5343.5, "crossBest": "ryan", "cosine": 0.5329, "sameBest": "ryan", "units": 12, "errors": 0, "rms": 0.10359, "peak": 0.88346, "clipped": 0},
+        {"voice": "uncle_fu", "prompt": "zh2", "audioS": 6.64, "firstMs": 5548.7, "totalMs": 7030.1, "crossBest": "uncle_fu", "cosine": 0.7297, "sameBest": "uncle_fu", "units": 18, "errors": 0, "rms": 0.02721, "peak": 0.35426, "clipped": 0},
+        {"voice": "serena", "prompt": "zh", "audioS": 5.68, "firstMs": 5484.8, "totalMs": 5485.3, "crossBest": "serena", "cosine": 0.596, "sameBest": "serena", "units": 17, "errors": 0, "rms": 0.03996, "peak": 0.31494, "clipped": 0},
+        {"voice": "aiden", "prompt": "en", "audioS": 4.24, "firstMs": 4331.1, "totalMs": 4331.4, "crossBest": "aiden", "cosine": 0.5345, "sameBest": "aiden", "units": 12, "errors": 0, "rms": 0.10984, "peak": 0.72211, "clipped": 0},
+        {"voice": "eric", "prompt": "zh2", "audioS": 4.8, "firstMs": 4832.1, "totalMs": 4832.4, "crossBest": "eric", "cosine": 0.7876, "sameBest": "eric", "units": 18, "errors": 0, "rms": 0.06429, "peak": 0.50325, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "zh", "audioS": 6.4, "firstMs": 5504.1, "totalMs": 6837.8, "crossBest": "ono_anna", "cosine": 0.5433, "sameBest": "ono_anna", "units": 17, "errors": 0, "rms": 0.01815, "peak": 0.12432, "clipped": 0},
+        {"voice": "sohee", "prompt": "en", "audioS": 6.24, "firstMs": 5534.1, "totalMs": 6731.3, "crossBest": "sohee", "cosine": 0.5128, "sameBest": "sohee", "units": 12, "errors": 0, "rms": 0.06691, "peak": 0.57831, "clipped": 0},
+        {"voice": "dylan", "prompt": "zh2", "audioS": 5.28, "firstMs": 5205.8, "totalMs": 5206.2, "crossBest": "dylan", "cosine": 0.7297, "sameBest": "dylan", "units": 18, "errors": 0, "rms": 0.04549, "peak": 0.45587, "clipped": 0}
+      ]
+    },
+    {
+      "profile": "stock-v1",
+      "summary": {
+        "n": 9,
+        "sumAudioS": 73.6,
+        "sumSynthS": 20.8622,
+        "speedX": 3.5279,
+        "medianFirstMs": 1435.7,
+        "medianTotalMs": 2028.1,
+        "selectedVramMiB": 2655.4,
+        "crossMatches": 3,
+        "meanDns": 3.4139,
+        "zh": {
+          "errors": 0,
+          "units": 153
+        }
+      },
+      "monitorSamples": 964,
+      "peakMiB": {
+        "workingSet": 1210.9,
+        "private": 3739.8,
+        "bothGpu": 2688.6,
+        "rx7900xt": 2655.4,
+        "rx6650xt": 33.2
+      },
+      "records": [
+        {"voice": "vivian", "prompt": "zh", "audioS": 6.64, "firstMs": 1414.2, "totalMs": 1672.0, "crossBest": "serena", "cosine": 0.3156, "sameBest": "ono_anna", "units": 17, "errors": 0, "dns": 3.4656, "rms": 0.03918, "peak": 0.22918, "clipped": 0},
+        {"voice": "serena", "prompt": "zh", "audioS": 5.6, "firstMs": 1376.4, "totalMs": 1376.8, "crossBest": "serena", "cosine": 0.5232, "sameBest": "sohee", "units": 17, "errors": 0, "dns": 3.3941, "rms": 0.06052, "peak": 0.30204, "clipped": 0},
+        {"voice": "uncle_fu", "prompt": "zh", "audioS": 5.76, "firstMs": 1404.5, "totalMs": 1404.9, "crossBest": "serena", "cosine": 0.3863, "sameBest": "uncle_fu", "units": 17, "errors": 0, "dns": 3.5036, "rms": 0.07329, "peak": 0.55054, "clipped": 0},
+        {"voice": "dylan", "prompt": "zh", "audioS": 7.92, "firstMs": 1415.2, "totalMs": 1977.2, "crossBest": "dylan", "cosine": 0.3777, "sameBest": "aiden", "units": 17, "errors": 0, "dns": 3.4772, "rms": 0.01533, "peak": 0.09303, "clipped": 0},
+        {"voice": "eric", "prompt": "zh", "audioS": 9.52, "firstMs": 1435.7, "totalMs": 2385.5, "crossBest": "ono_anna", "cosine": 0.1554, "sameBest": "aiden", "units": 17, "errors": 0, "dns": 3.4478, "rms": 0.02892, "peak": 0.28656, "clipped": 0},
+        {"voice": "ryan", "prompt": "zh", "audioS": 6.24, "firstMs": 1834.1, "totalMs": 2028.1, "crossBest": "aiden", "cosine": 0.2344, "sameBest": "aiden", "units": 17, "errors": 0, "dns": 3.2845, "rms": 0.01066, "peak": 0.08184, "clipped": 0},
+        {"voice": "aiden", "prompt": "zh", "audioS": 8.72, "firstMs": 1796.0, "totalMs": 2712.7, "crossBest": "dylan", "cosine": 0.2977, "sameBest": "uncle_fu", "units": 17, "errors": 0, "dns": 3.4532, "rms": 0.0219, "peak": 0.15483, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "zh", "audioS": 6.64, "firstMs": 1785.4, "totalMs": 2114.7, "crossBest": "ono_anna", "cosine": 0.3293, "sameBest": "uncle_fu", "units": 17, "errors": 0, "dns": 3.3439, "rms": 0.02533, "peak": 0.15944, "clipped": 0},
+        {"voice": "sohee", "prompt": "zh", "audioS": 16.56, "firstMs": 1677.9, "totalMs": 5190.3, "crossBest": "aiden", "cosine": 0.1312, "sameBest": "uncle_fu", "units": 17, "errors": 0, "dns": 3.3553, "rms": 0.03304, "peak": 0.17989, "clipped": 0},
+        {"voice": "not_a_voice", "prompt": "zh", "audioS": 8.56, "firstMs": 1860.2, "totalMs": 2783.1, "units": 17, "errors": 0, "dns": 3.415, "rms": 0.01973, "peak": 0.13774, "clipped": 0},
+        {"voice": "vivian", "prompt": "zh2", "audioS": 4.16, "firstMs": 1366.9, "totalMs": 1367.2, "crossBest": "ryan", "cosine": 0.1465, "sameBest": "uncle_fu", "units": 18, "errors": 0, "dns": 3.4402, "rms": 0.07125, "peak": 0.62986, "clipped": 0},
+        {"voice": "ryan", "prompt": "en", "audioS": 5.2, "firstMs": 1580.4, "totalMs": 1581.0, "crossBest": "sohee", "cosine": 0.2713, "sameBest": "ryan", "units": 12, "errors": 0, "dns": 3.3548, "rms": 0.03622, "peak": 0.25406, "clipped": 0}
+      ]
+    },
+    {
+      "profile": "adapt-v1",
+      "summary": {
+        "n": 29,
+        "sumAudioS": 168.96,
+        "sumSynthS": 41.7063,
+        "speedX": 4.0512,
+        "medianFirstMs": 1353.1,
+        "medianTotalMs": 1353.4,
+        "selectedVramMiB": 2655.7,
+        "crossMatches": 29,
+        "meanDns": 3.3557,
+        "zh": {
+          "errors": 0,
+          "units": 315
+        },
+        "en": {
+          "errors": 0,
+          "units": 108
+        }
+      },
+      "monitorSamples": 1455,
+      "peakMiB": {
+        "workingSet": 1218.8,
+        "private": 3765.9,
+        "bothGpu": 2688.8,
+        "rx7900xt": 2655.7,
+        "rx6650xt": 33.2
+      },
+      "records": [
+        {"voice": "vivian", "prompt": "zh", "audioS": 6.64, "firstMs": 1408.2, "totalMs": 1663.4, "crossBest": "vivian", "cosine": 0.6797, "sameBest": "vivian", "units": 17, "errors": 0, "dns": 3.4242, "rms": 0.07693, "peak": 0.67737, "clipped": 0},
+        {"voice": "serena", "prompt": "zh", "audioS": 7.36, "firstMs": 1432.4, "totalMs": 1854.0, "crossBest": "serena", "cosine": 0.4547, "sameBest": "serena", "units": 17, "errors": 0, "dns": 3.3699, "rms": 0.04431, "peak": 0.32562, "clipped": 0},
+        {"voice": "uncle_fu", "prompt": "zh", "audioS": 7.68, "firstMs": 1387.5, "totalMs": 1892.7, "crossBest": "uncle_fu", "cosine": 0.611, "sameBest": "uncle_fu", "units": 17, "errors": 0, "dns": 3.3672, "rms": 0.03715, "peak": 0.24053, "clipped": 0},
+        {"voice": "dylan", "prompt": "zh", "audioS": 6.4, "firstMs": 1407.7, "totalMs": 1607.7, "crossBest": "dylan", "cosine": 0.6853, "sameBest": "dylan", "units": 17, "errors": 0, "dns": 3.4733, "rms": 0.03424, "peak": 0.29746, "clipped": 0},
+        {"voice": "eric", "prompt": "zh", "audioS": 3.44, "firstMs": 859.6, "totalMs": 859.8, "crossBest": "eric", "cosine": 0.6733, "sameBest": "eric", "units": 17, "errors": 0, "dns": 3.4632, "rms": 0.05204, "peak": 0.40806, "clipped": 0},
+        {"voice": "ryan", "prompt": "zh", "audioS": 5.68, "firstMs": 1372.9, "totalMs": 1383.6, "crossBest": "ryan", "cosine": 0.6673, "sameBest": "ryan", "units": 17, "errors": 0, "dns": 3.1497, "rms": 0.07196, "peak": 0.47304, "clipped": 0},
+        {"voice": "aiden", "prompt": "zh", "audioS": 5.04, "firstMs": 1238.4, "totalMs": 1238.7, "crossBest": "aiden", "cosine": 0.7091, "sameBest": "aiden", "units": 17, "errors": 0, "dns": 3.4007, "rms": 0.09843, "peak": 0.50942, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "zh", "audioS": 6.48, "firstMs": 1392.1, "totalMs": 1613.9, "crossBest": "ono_anna", "cosine": 0.7134, "sameBest": "ono_anna", "units": 17, "errors": 0, "dns": 3.1912, "rms": 0.03942, "peak": 0.31209, "clipped": 0},
+        {"voice": "sohee", "prompt": "zh", "audioS": 8.16, "firstMs": 1389.8, "totalMs": 1992.4, "crossBest": "sohee", "cosine": 0.6393, "sameBest": "sohee", "units": 17, "errors": 0, "dns": 3.3167, "rms": 0.03392, "peak": 0.29087, "clipped": 0},
+        {"voice": "vivian", "prompt": "en", "audioS": 6.0, "firstMs": 1389.9, "totalMs": 1501.3, "crossBest": "vivian", "cosine": 0.4764, "sameBest": "vivian", "units": 12, "errors": 0, "dns": 3.3382, "rms": 0.09585, "peak": 0.80118, "clipped": 0},
+        {"voice": "serena", "prompt": "en", "audioS": 6.08, "firstMs": 1379.5, "totalMs": 1506.9, "crossBest": "serena", "cosine": 0.4521, "sameBest": "serena", "units": 12, "errors": 0, "dns": 3.4117, "rms": 0.04175, "peak": 0.32816, "clipped": 0},
+        {"voice": "uncle_fu", "prompt": "en", "audioS": 6.96, "firstMs": 1385.4, "totalMs": 1717.4, "crossBest": "uncle_fu", "cosine": 0.593, "sameBest": "uncle_fu", "units": 12, "errors": 0, "dns": 3.5168, "rms": 0.03734, "peak": 0.38012, "clipped": 0},
+        {"voice": "dylan", "prompt": "en", "audioS": 5.2, "firstMs": 1254.1, "totalMs": 1254.5, "crossBest": "dylan", "cosine": 0.5434, "sameBest": "dylan", "units": 12, "errors": 0, "dns": 3.3082, "rms": 0.04341, "peak": 0.44579, "clipped": 0},
+        {"voice": "eric", "prompt": "en", "audioS": 4.8, "firstMs": 1160.9, "totalMs": 1161.2, "crossBest": "eric", "cosine": 0.5263, "sameBest": "eric", "units": 12, "errors": 0, "dns": 3.3882, "rms": 0.0386, "peak": 0.34773, "clipped": 0},
+        {"voice": "ryan", "prompt": "en", "audioS": 4.4, "firstMs": 1073.3, "totalMs": 1073.6, "crossBest": "ryan", "cosine": 0.6157, "sameBest": "ryan", "units": 12, "errors": 0, "dns": 3.3483, "rms": 0.07146, "peak": 0.66545, "clipped": 0},
+        {"voice": "aiden", "prompt": "en", "audioS": 3.76, "firstMs": 929.6, "totalMs": 929.8, "crossBest": "aiden", "cosine": 0.5135, "sameBest": "aiden", "units": 12, "errors": 0, "dns": 3.4168, "rms": 0.11493, "peak": 0.75569, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "en", "audioS": 5.04, "firstMs": 1209.7, "totalMs": 1210.1, "crossBest": "ono_anna", "cosine": 0.404, "sameBest": "serena", "units": 12, "errors": 0, "dns": 3.2916, "rms": 0.02357, "peak": 0.18644, "clipped": 0},
+        {"voice": "sohee", "prompt": "en", "audioS": 5.6, "firstMs": 1353.1, "totalMs": 1353.4, "crossBest": "sohee", "cosine": 0.5252, "sameBest": "sohee", "units": 12, "errors": 0, "dns": 3.4422, "rms": 0.05025, "peak": 0.63944, "clipped": 0},
+        {"voice": "vivian", "prompt": "zh2", "audioS": 5.52, "firstMs": 1322.5, "totalMs": 1322.9, "crossBest": "vivian", "cosine": 0.7125, "sameBest": "vivian", "units": 18, "errors": 0, "dns": 3.434, "rms": 0.10009, "peak": 0.70513, "clipped": 0},
+        {"voice": "serena", "prompt": "zh2", "audioS": 5.44, "firstMs": 1300.9, "totalMs": 1301.3, "crossBest": "serena", "cosine": 0.6035, "sameBest": "serena", "units": 18, "errors": 0, "dns": 3.37, "rms": 0.02117, "peak": 0.16455, "clipped": 0},
+        {"voice": "uncle_fu", "prompt": "zh2", "audioS": 4.64, "firstMs": 1127.5, "totalMs": 1127.8, "crossBest": "uncle_fu", "cosine": 0.6359, "sameBest": "uncle_fu", "units": 18, "errors": 0, "dns": 3.42, "rms": 0.07928, "peak": 0.78588, "clipped": 0},
+        {"voice": "dylan", "prompt": "zh2", "audioS": 4.4, "firstMs": 1090.3, "totalMs": 1090.5, "crossBest": "dylan", "cosine": 0.6608, "sameBest": "dylan", "units": 18, "errors": 0, "dns": 3.4418, "rms": 0.05455, "peak": 0.38231, "clipped": 0},
+        {"voice": "eric", "prompt": "zh2", "audioS": 4.72, "firstMs": 1163.3, "totalMs": 1163.6, "crossBest": "eric", "cosine": 0.7603, "sameBest": "eric", "units": 18, "errors": 0, "dns": 3.2727, "rms": 0.07409, "peak": 0.64988, "clipped": 0},
+        {"voice": "ryan", "prompt": "zh2", "audioS": 5.44, "firstMs": 1321.8, "totalMs": 1322.1, "crossBest": "ryan", "cosine": 0.7353, "sameBest": "ryan", "units": 18, "errors": 0, "dns": 3.2988, "rms": 0.07456, "peak": 0.5891, "clipped": 0},
+        {"voice": "aiden", "prompt": "zh2", "audioS": 6.4, "firstMs": 1419.9, "totalMs": 1626.0, "crossBest": "aiden", "cosine": 0.6751, "sameBest": "aiden", "units": 18, "errors": 0, "dns": 3.4415, "rms": 0.06528, "peak": 0.43195, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "zh2", "audioS": 10.64, "firstMs": 1441.4, "totalMs": 2666.0, "crossBest": "ono_anna", "cosine": 0.6884, "sameBest": "ono_anna", "units": 18, "errors": 0, "dns": 3.3352, "rms": 0.01473, "peak": 0.14609, "clipped": 0},
+        {"voice": "sohee", "prompt": "zh2", "audioS": 5.76, "firstMs": 1420.6, "totalMs": 1421.1, "crossBest": "sohee", "cosine": 0.6373, "sameBest": "sohee", "units": 18, "errors": 0, "dns": 3.313, "rms": 0.05026, "peak": 0.4261, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "ja", "audioS": 4.8, "firstMs": 1216.6, "totalMs": 1216.9, "crossBest": "ono_anna", "cosine": 0.7428, "sameBest": null, "dns": 3.2052, "rms": 0.03597, "peak": 0.20952, "clipped": 0},
+        {"voice": "sohee", "prompt": "ko", "audioS": 6.48, "firstMs": 1415.5, "totalMs": 1633.7, "crossBest": "sohee", "cosine": 0.7418, "sameBest": null, "dns": 3.1649, "rms": 0.05723, "peak": 0.5094, "clipped": 0}
+      ]
+    },
+    {
+      "profile": "adapt-v0",
+      "summary": {
+        "n": 9,
+        "sumAudioS": 48.72,
+        "sumSynthS": 66.0573,
+        "speedX": 0.7375,
+        "medianFirstMs": 6778.9,
+        "medianTotalMs": 6779.4,
+        "selectedVramMiB": 2596.9,
+        "crossMatches": 9,
+        "zh": {
+          "errors": 0,
+          "units": 105
+        },
+        "en": {
+          "errors": 0,
+          "units": 36
+        }
+      },
+      "monitorSamples": 2491,
+      "peakMiB": {
+        "workingSet": 2060.1,
+        "private": 3640.0,
+        "bothGpu": 2605.9,
+        "rx7900xt": 8.9,
+        "rx6650xt": 2596.9
+      },
+      "records": [
+        {"voice": "vivian", "prompt": "zh", "audioS": 5.76, "firstMs": 6505.7, "totalMs": 6506.1, "crossBest": "vivian", "cosine": 0.7487, "sameBest": "vivian", "units": 17, "errors": 0, "rms": 0.10783, "peak": 0.69573, "clipped": 0},
+        {"voice": "ryan", "prompt": "en", "audioS": 4.32, "firstMs": 5792.5, "totalMs": 5792.9, "crossBest": "ryan", "cosine": 0.5914, "sameBest": "ryan", "units": 12, "errors": 0, "rms": 0.06089, "peak": 0.48827, "clipped": 0},
+        {"voice": "uncle_fu", "prompt": "zh2", "audioS": 5.2, "firstMs": 6778.9, "totalMs": 6779.4, "crossBest": "uncle_fu", "cosine": 0.6398, "sameBest": "uncle_fu", "units": 18, "errors": 0, "rms": 0.06323, "peak": 0.59584, "clipped": 0},
+        {"voice": "serena", "prompt": "zh", "audioS": 5.76, "firstMs": 7098.3, "totalMs": 7098.9, "crossBest": "serena", "cosine": 0.6333, "sameBest": "serena", "units": 17, "errors": 0, "rms": 0.04886, "peak": 0.58156, "clipped": 0},
+        {"voice": "aiden", "prompt": "en", "audioS": 3.92, "firstMs": 6161.1, "totalMs": 6161.3, "crossBest": "aiden", "cosine": 0.5546, "sameBest": "aiden", "units": 12, "errors": 0, "rms": 0.10211, "peak": 0.70551, "clipped": 0},
+        {"voice": "eric", "prompt": "zh2", "audioS": 4.56, "firstMs": 6347.7, "totalMs": 6348.2, "crossBest": "eric", "cosine": 0.7952, "sameBest": "eric", "units": 18, "errors": 0, "rms": 0.04626, "peak": 0.3841, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "zh", "audioS": 8.16, "firstMs": 7245.7, "totalMs": 12314.8, "crossBest": "ono_anna", "cosine": 0.4998, "sameBest": "ono_anna", "units": 17, "errors": 0, "rms": 0.01868, "peak": 0.11397, "clipped": 0},
+        {"voice": "sohee", "prompt": "en", "audioS": 5.76, "firstMs": 7104.0, "totalMs": 7104.6, "crossBest": "sohee", "cosine": 0.5047, "sameBest": "sohee", "units": 12, "errors": 0, "rms": 0.04659, "peak": 0.40225, "clipped": 0},
+        {"voice": "dylan", "prompt": "zh2", "audioS": 5.28, "firstMs": 7950.4, "totalMs": 7951.1, "crossBest": "dylan", "cosine": 0.7403, "sameBest": "dylan", "units": 18, "errors": 0, "rms": 0.03923, "peak": 0.46345, "clipped": 0}
+      ]
+    },
+    {
+      "profile": "adapt-cpu",
+      "summary": {
+        "n": 9,
+        "sumAudioS": 50.48,
+        "sumSynthS": 69.3061,
+        "speedX": 0.7284,
+        "medianFirstMs": 6908.3,
+        "medianTotalMs": 7183.5,
+        "selectedVramMiB": 0.0,
+        "crossMatches": 9,
+        "zh": {
+          "errors": 0,
+          "units": 105
+        },
+        "en": {
+          "errors": 0,
+          "units": 36
+        }
+      },
+      "monitorSamples": 2482,
+      "peakMiB": {
+        "workingSet": 2967.2,
+        "private": 3467.9,
+        "bothGpu": 0.0,
+        "rx7900xt": 0.0,
+        "rx6650xt": 0.0
+      },
+      "records": [
+        {"voice": "vivian", "prompt": "zh", "audioS": 5.76, "firstMs": 7207.7, "totalMs": 7208.4, "crossBest": "vivian", "cosine": 0.7389, "sameBest": "vivian", "units": 17, "errors": 0, "rms": 0.09353, "peak": 0.67861, "clipped": 0},
+        {"voice": "ryan", "prompt": "en", "audioS": 5.44, "firstMs": 6761.0, "totalMs": 6761.5, "crossBest": "ryan", "cosine": 0.5329, "sameBest": "ryan", "units": 12, "errors": 0, "rms": 0.10359, "peak": 0.88346, "clipped": 0},
+        {"voice": "uncle_fu", "prompt": "zh2", "audioS": 6.64, "firstMs": 6874.4, "totalMs": 9440.0, "crossBest": "uncle_fu", "cosine": 0.7297, "sameBest": "uncle_fu", "units": 18, "errors": 0, "rms": 0.02721, "peak": 0.35426, "clipped": 0},
+        {"voice": "serena", "prompt": "zh", "audioS": 5.68, "firstMs": 7182.7, "totalMs": 7183.5, "crossBest": "serena", "cosine": 0.596, "sameBest": "serena", "units": 17, "errors": 0, "rms": 0.03996, "peak": 0.31494, "clipped": 0},
+        {"voice": "aiden", "prompt": "en", "audioS": 4.24, "firstMs": 5592.3, "totalMs": 5592.8, "crossBest": "aiden", "cosine": 0.5345, "sameBest": "aiden", "units": 12, "errors": 0, "rms": 0.10984, "peak": 0.72211, "clipped": 0},
+        {"voice": "eric", "prompt": "zh2", "audioS": 4.8, "firstMs": 6037.0, "totalMs": 6037.3, "crossBest": "eric", "cosine": 0.7876, "sameBest": "eric", "units": 18, "errors": 0, "rms": 0.06429, "peak": 0.50325, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "zh", "audioS": 6.4, "firstMs": 7392.3, "totalMs": 9757.2, "crossBest": "ono_anna", "cosine": 0.5433, "sameBest": "ono_anna", "units": 17, "errors": 0, "rms": 0.01815, "peak": 0.12432, "clipped": 0},
+        {"voice": "sohee", "prompt": "en", "audioS": 6.24, "firstMs": 8138.6, "totalMs": 10416.7, "crossBest": "sohee", "cosine": 0.5128, "sameBest": "sohee", "units": 12, "errors": 0, "rms": 0.06691, "peak": 0.57831, "clipped": 0},
+        {"voice": "dylan", "prompt": "zh2", "audioS": 5.28, "firstMs": 6908.3, "totalMs": 6908.7, "crossBest": "dylan", "cosine": 0.7297, "sameBest": "dylan", "units": 18, "errors": 0, "rms": 0.04549, "peak": 0.45587, "clipped": 0}
+      ]
+    },
+    {
+      "profile": "tuned-v1",
+      "summary": {
+        "n": 9,
+        "sumAudioS": 50.96,
+        "sumSynthS": 11.6319,
+        "speedX": 4.3811,
+        "medianFirstMs": 1259.1,
+        "medianTotalMs": 1416.0,
+        "selectedVramMiB": 2060.4,
+        "crossMatches": 9,
+        "meanDns": 3.3064,
+        "zh": {
+          "errors": 1,
+          "units": 105
+        },
+        "en": {
+          "errors": 0,
+          "units": 36
+        }
+      },
+      "monitorSamples": 544,
+      "peakMiB": {
+        "workingSet": 1240.3,
+        "private": 3316.5,
+        "bothGpu": 2093.6,
+        "rx7900xt": 2060.4,
+        "rx6650xt": 33.2
+      },
+      "records": [
+        {"voice": "vivian", "prompt": "zh", "audioS": 6.08, "firstMs": 1298.7, "totalMs": 1440.5, "crossBest": "vivian", "cosine": 0.6439, "sameBest": "vivian", "units": 17, "errors": 1, "dns": 3.3562, "rms": 0.10043, "peak": 0.60078, "clipped": 0},
+        {"voice": "ryan", "prompt": "en", "audioS": 6.72, "firstMs": 1291.1, "totalMs": 1573.8, "crossBest": "ryan", "cosine": 0.6006, "sameBest": "ryan", "units": 12, "errors": 0, "dns": 3.2495, "rms": 0.03169, "peak": 0.24505, "clipped": 0},
+        {"voice": "uncle_fu", "prompt": "zh2", "audioS": 4.32, "firstMs": 963.1, "totalMs": 963.7, "crossBest": "uncle_fu", "cosine": 0.6776, "sameBest": "uncle_fu", "units": 18, "errors": 0, "dns": 3.5111, "rms": 0.10448, "peak": 0.5888, "clipped": 0},
+        {"voice": "serena", "prompt": "zh", "audioS": 6.72, "firstMs": 1304.6, "totalMs": 1575.9, "crossBest": "serena", "cosine": 0.491, "sameBest": "serena", "units": 17, "errors": 0, "dns": 3.0644, "rms": 0.05639, "peak": 0.44624, "clipped": 0},
+        {"voice": "aiden", "prompt": "en", "audioS": 3.76, "firstMs": 883.9, "totalMs": 884.4, "crossBest": "aiden", "cosine": 0.4771, "sameBest": "aiden", "units": 12, "errors": 0, "dns": 3.1055, "rms": 0.08839, "peak": 0.40811, "clipped": 0},
+        {"voice": "eric", "prompt": "zh2", "audioS": 4.32, "firstMs": 991.8, "totalMs": 1005.2, "crossBest": "eric", "cosine": 0.7512, "sameBest": "eric", "units": 18, "errors": 0, "dns": 3.3517, "rms": 0.05656, "peak": 0.52296, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "zh", "audioS": 7.28, "firstMs": 1259.1, "totalMs": 1616.8, "crossBest": "ono_anna", "cosine": 0.6648, "sameBest": "ono_anna", "units": 17, "errors": 0, "dns": 3.2279, "rms": 0.01525, "peak": 0.10945, "clipped": 0},
+        {"voice": "sohee", "prompt": "en", "audioS": 6.0, "firstMs": 1306.8, "totalMs": 1416.0, "crossBest": "sohee", "cosine": 0.5268, "sameBest": "sohee", "units": 12, "errors": 0, "dns": 3.3642, "rms": 0.05594, "peak": 0.50257, "clipped": 0},
+        {"voice": "dylan", "prompt": "zh2", "audioS": 5.76, "firstMs": 1155.1, "totalMs": 1155.6, "crossBest": "dylan", "cosine": 0.6502, "sameBest": "dylan", "units": 18, "errors": 0, "dns": 3.5271, "rms": 0.05196, "peak": 0.39452, "clipped": 0}
+      ]
+    },
+    {
+      "profile": "cpu16-cpu",
+      "summary": {
+        "n": 9,
+        "sumAudioS": 50.48,
+        "sumSynthS": 56.8879,
+        "speedX": 0.8874,
+        "medianFirstMs": 5969.4,
+        "medianTotalMs": 6082.8,
+        "selectedVramMiB": 0.0,
+        "crossMatches": 9,
+        "meanDns": 3.3595,
+        "zh": {
+          "errors": 0,
+          "units": 105
+        },
+        "en": {
+          "errors": 0,
+          "units": 36
+        }
+      },
+      "monitorSamples": 2062,
+      "peakMiB": {
+        "workingSet": 2974.2,
+        "private": 3474.7,
+        "bothGpu": 0.0,
+        "rx7900xt": 0.0,
+        "rx6650xt": 0.0
+      },
+      "records": [
+        {"voice": "vivian", "prompt": "zh", "audioS": 5.76, "firstMs": 6254.8, "totalMs": 6255.4, "crossBest": "vivian", "cosine": 0.7389, "sameBest": "vivian", "units": 17, "errors": 0, "dns": 3.1895, "rms": 0.09353, "peak": 0.67861, "clipped": 0},
+        {"voice": "ryan", "prompt": "en", "audioS": 5.44, "firstMs": 5611.2, "totalMs": 5611.8, "crossBest": "ryan", "cosine": 0.5329, "sameBest": "ryan", "units": 12, "errors": 0, "dns": 3.2451, "rms": 0.10359, "peak": 0.88346, "clipped": 0},
+        {"voice": "uncle_fu", "prompt": "zh2", "audioS": 6.64, "firstMs": 5825.1, "totalMs": 7488.3, "crossBest": "uncle_fu", "cosine": 0.7297, "sameBest": "uncle_fu", "units": 18, "errors": 0, "dns": 3.4267, "rms": 0.02721, "peak": 0.35426, "clipped": 0},
+        {"voice": "serena", "prompt": "zh", "audioS": 5.68, "firstMs": 5969.4, "totalMs": 5970.2, "crossBest": "serena", "cosine": 0.596, "sameBest": "serena", "units": 17, "errors": 0, "dns": 3.475, "rms": 0.03996, "peak": 0.31494, "clipped": 0},
+        {"voice": "aiden", "prompt": "en", "audioS": 4.24, "firstMs": 4700.4, "totalMs": 4724.4, "crossBest": "aiden", "cosine": 0.5345, "sameBest": "aiden", "units": 12, "errors": 0, "dns": 3.3319, "rms": 0.10984, "peak": 0.72211, "clipped": 0},
+        {"voice": "eric", "prompt": "zh2", "audioS": 4.8, "firstMs": 5553.1, "totalMs": 5553.5, "crossBest": "eric", "cosine": 0.7876, "sameBest": "eric", "units": 18, "errors": 0, "dns": 3.3525, "rms": 0.06429, "peak": 0.50325, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "zh", "audioS": 6.4, "firstMs": 6166.4, "totalMs": 7551.6, "crossBest": "ono_anna", "cosine": 0.5433, "sameBest": "ono_anna", "units": 17, "errors": 0, "dns": 3.2685, "rms": 0.01815, "peak": 0.12432, "clipped": 0},
+        {"voice": "sohee", "prompt": "en", "audioS": 6.24, "firstMs": 6342.6, "totalMs": 7649.9, "crossBest": "sohee", "cosine": 0.5128, "sameBest": "sohee", "units": 12, "errors": 0, "dns": 3.4572, "rms": 0.06691, "peak": 0.57831, "clipped": 0},
+        {"voice": "dylan", "prompt": "zh2", "audioS": 5.28, "firstMs": 6082.4, "totalMs": 6082.8, "crossBest": "dylan", "cosine": 0.7297, "sameBest": "dylan", "units": 18, "errors": 0, "dns": 3.4893, "rms": 0.04549, "peak": 0.45587, "clipped": 0}
+      ]
+    },
+    {
+      "profile": "small8-cpu",
+      "summary": {
+        "n": 9,
+        "sumAudioS": 50.48,
+        "sumSynthS": 52.8696,
+        "speedX": 0.9548,
+        "medianFirstMs": 5499.9,
+        "medianTotalMs": 5588.4,
+        "selectedVramMiB": 0.0,
+        "crossMatches": 9,
+        "zh": {
+          "errors": 0,
+          "units": 105
+        },
+        "en": {
+          "errors": 0,
+          "units": 36
+        }
+      },
+      "monitorSamples": 1912,
+      "peakMiB": {
+        "workingSet": 2858.0,
+        "private": 2895.5,
+        "bothGpu": 0.0,
+        "rx7900xt": 0.0,
+        "rx6650xt": 0.0
+      },
+      "records": [
+        {"voice": "vivian", "prompt": "zh", "audioS": 5.76, "firstMs": 5796.3, "totalMs": 5796.8, "crossBest": "vivian", "cosine": 0.7389, "sameBest": "vivian", "units": 17, "errors": 0, "rms": 0.09353, "peak": 0.67861, "clipped": 0},
+        {"voice": "ryan", "prompt": "en", "audioS": 5.44, "firstMs": 5338.9, "totalMs": 5339.3, "crossBest": "ryan", "cosine": 0.5329, "sameBest": "ryan", "units": 12, "errors": 0, "rms": 0.10359, "peak": 0.88346, "clipped": 0},
+        {"voice": "uncle_fu", "prompt": "zh2", "audioS": 6.64, "firstMs": 6216.2, "totalMs": 7983.2, "crossBest": "uncle_fu", "cosine": 0.7297, "sameBest": "uncle_fu", "units": 18, "errors": 0, "rms": 0.02721, "peak": 0.35426, "clipped": 0},
+        {"voice": "serena", "prompt": "zh", "audioS": 5.68, "firstMs": 5588.0, "totalMs": 5588.4, "crossBest": "serena", "cosine": 0.596, "sameBest": "serena", "units": 17, "errors": 0, "rms": 0.03996, "peak": 0.31494, "clipped": 0},
+        {"voice": "aiden", "prompt": "en", "audioS": 4.24, "firstMs": 4261.9, "totalMs": 4262.1, "crossBest": "aiden", "cosine": 0.5345, "sameBest": "aiden", "units": 12, "errors": 0, "rms": 0.10984, "peak": 0.72211, "clipped": 0},
+        {"voice": "eric", "prompt": "zh2", "audioS": 4.8, "firstMs": 4718.5, "totalMs": 4718.9, "crossBest": "eric", "cosine": 0.7876, "sameBest": "eric", "units": 18, "errors": 0, "rms": 0.06429, "peak": 0.50325, "clipped": 0},
+        {"voice": "ono_anna", "prompt": "zh", "audioS": 6.4, "firstMs": 5499.9, "totalMs": 7049.9, "crossBest": "ono_anna", "cosine": 0.5433, "sameBest": "ono_anna", "units": 17, "errors": 0, "rms": 0.01815, "peak": 0.12432, "clipped": 0},
+        {"voice": "sohee", "prompt": "en", "audioS": 6.24, "firstMs": 5598.9, "totalMs": 7001.1, "crossBest": "sohee", "cosine": 0.5128, "sameBest": "sohee", "units": 12, "errors": 0, "rms": 0.06691, "peak": 0.57831, "clipped": 0},
+        {"voice": "dylan", "prompt": "zh2", "audioS": 5.28, "firstMs": 5116.3, "totalMs": 5129.9, "crossBest": "dylan", "cosine": 0.7297, "sameBest": "dylan", "units": 18, "errors": 0, "rms": 0.04549, "peak": 0.45587, "clipped": 0}
+      ]
+    }
+  ]
+}

@@ -8,6 +8,8 @@ Depends: libglib2.0-0 | libglib2.0-0t64, xdg-desktop-portal, libc6, libx11-6, li
 Recommends: libsecret-tools, libpulse0, libasound2 | libasound2t64, xdg-desktop-portal-gnome | xdg-desktop-portal-gtk | xdg-desktop-portal-kde
 Description: Screenshot OCR and translation with optional offline speech
  Screen Insight translates selected screen regions and typed text, describes
- images and decodes QR codes. Configure optional offline dictation and
- read-aloud models and check dictation status from the home screen.
+ images and decodes QR codes. Dictate offline, listen to selected text
+ and choose whether to read completed translations automatically.
+ Qwen3-ASR GGUF shares the translation runtime. The optional Qwen3-TTS
+ engine is available separately for CPU and Vulkan playback.
  Model downloads resume across ModelScope and Hugging Face.

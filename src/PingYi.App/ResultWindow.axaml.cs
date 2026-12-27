@@ -21,6 +21,14 @@ public partial class ResultWindow : Window
         InitializeAutomaticControls();
         UiText.Attach(this);
         InitializeSpeech();
+        SizeChanged += (_, e) =>
+        {
+            // Leave room for the text when the header and action buttons wrap.
+            var compact = e.NewSize.Height < 510;
+            ResultLayout.Margin = new Thickness(18, compact ? 10 : 18);
+            ResultLayout.RowSpacing = compact ? 6 : 10;
+            SourceCard.Padding = OutputCard.Padding = new Thickness(12, compact ? 5 : 12);
+        };
         Closing += (_, e) =>
         {
             if (_allowClose) return;
@@ -57,7 +65,9 @@ public partial class ResultWindow : Window
     }
     public void SetSource(OcrResult result, string providerName)
     {
+        ResetSpeech();
         SetOriginal(result.PlainText);
+        _sourceLanguage = LanguageCatalog.NormalizeSource(result.DetectedLanguage);
         if (result.IsTruncated)
         {
             TranslationTextBox.Text = string.Empty;
@@ -70,7 +80,9 @@ public partial class ResultWindow : Window
     }
     public void SetTranslation(TranslationResult result, string providerName)
     {
-        StopSpeech();
+        ClearSpokenTranslation();
+        if (LanguageCatalog.IsKnown(result.SourceLanguage))
+            _sourceLanguage = LanguageCatalog.NormalizeSource(result.SourceLanguage);
         _spokenResult = result.IsTruncated || string.IsNullOrWhiteSpace(result.Text) ? null : result;
         _dirty &= result.IsTruncated;
         TranslationTextBox.Text = result.Text;
@@ -81,6 +93,7 @@ public partial class ResultWindow : Window
             return;
         }
         SetStatusVisual(UiText.IsEnglish ? $"Complete · {providerName}" : $"处理完成 · {providerName}", "SuccessTextBrush", "SuccessBrush", false);
+        TryAutoReadTranslation();
     }
     private void SetIncomplete(string message)
     {
@@ -90,8 +103,8 @@ public partial class ResultWindow : Window
     }
     public void SetError(string message, bool keepSource = false)
     {
-        _spokenResult = null;
-        if (!keepSource) SetOriginal("");
+        if (keepSource) ClearSpokenTranslation();
+        else { ResetSpeech(); SetOriginal(""); }
         TranslationTextBox.Text = keepSource ? UiText.T("翻译暂不可用，可复制上方原文或重新处理。") : string.Empty;
         RepairButton.IsVisible = true;
         SetStatusVisual(message, "DangerTextBrush", "DangerBrush", false);

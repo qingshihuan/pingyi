@@ -1,6 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="PingYi.App.FirstRunSpeechWindow"
-        Classes="workspace" Width="576" Height="465" MinWidth="440" MinHeight="360"
+        Classes="workspace" Width="596" Height="528" MinWidth="440" MinHeight="360"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
   <Window.Styles>
     <StyleInclude Source="avares://PingYi.App/Styles/Workspace.axaml"/>
@@ -86,6 +86,7 @@
               <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
                 <TextBlock x:Name="DictationLabel" Classes="voice-heading"/>
                 <ComboBox Classes="voice-pack" x:Name="DictationPack"/>
+                <ComboBox Classes="voice-pack" x:Name="DictationDevice" FontSize="13" MaxHeight="32"/>
               </StackPanel>
               <ToggleButton Grid.Column="2" x:Name="EnableDictation" Classes="voice-toggle"/>
             </Grid>
@@ -96,8 +97,12 @@
                       Data="M3 9H7L12 5V19L7 15H3Z M16 8Q20 12 16 16 M19 5Q26 12 19 19"/>
               </Border>
               <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
-                <TextBlock x:Name="ReadingLabel" Classes="voice-heading"/>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                  <TextBlock x:Name="ReadingLabel" Classes="voice-heading" VerticalAlignment="Center"/>
+                  <CheckBox Grid.Column="1" x:Name="AutoReadTranslation" MinHeight="22" Padding="4,0" FontSize="12"/>
+                </Grid>
                 <ComboBox Classes="voice-pack" x:Name="ReadingPack"/>
+                <ComboBox Classes="voice-pack" x:Name="ReadingDevice" FontSize="13" MaxHeight="32"/>
               </StackPanel>
               <ToggleButton Grid.Column="2" x:Name="EnableReading" Classes="voice-toggle"/>
             </Grid>

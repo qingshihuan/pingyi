@@ -13,6 +13,11 @@ class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        if (args is [SpeechDeviceProbe.Switch, var backend])
+        {
+            Environment.ExitCode = SpeechDeviceProbe.WriteInventory(backend);
+            return;
+        }
         if (args is [SpeechWorker.Switch])
         {
             Environment.ExitCode = SpeechWorker.MainLoop();

@@ -13,7 +13,7 @@ internal sealed partial class SpeechVoice : IDisposable
     private readonly float _speed;
     public int SampleRate => _melo?.SampleRate ?? 24000;
 
-    public SpeechVoice(string dir, SpeechOptions options, string language)
+    public SpeechVoice(string dir, SpeechOptions options, string language, string device = "cpu")
     {
         _language = language;
         _speaker = options.Voice(language);
@@ -23,7 +23,7 @@ internal sealed partial class SpeechVoice : IDisposable
         {
             var c = new OfflineTtsConfig();
             c.Model.NumThreads = Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
-            c.Model.Provider = "cpu";
+            c.Model.Provider = device;
             c.Model.Debug = 0;
             c.Model.Vits.Model = File("model.onnx");
             c.Model.Vits.Lexicon = File("lexicon.txt");
@@ -34,7 +34,9 @@ internal sealed partial class SpeechVoice : IDisposable
         else
         {
             if (!System.Runtime.Intrinsics.X86.Avx2.IsSupported) throw new PlatformNotSupportedException();
-            _qwen = py_voice_open(File("talker.gguf"), File("codec.gguf"));
+            NativeSpeechCompute.BindVoice(device != "cpu");
+            _qwen = device == "cpu" ? py_voice_open(File("talker.gguf"), File("codec.gguf"))
+                : py_voice_open_device(File("talker.gguf"), File("codec.gguf"), device);
             if (_qwen == IntPtr.Zero) throw new InvalidDataException();
         }
     }
@@ -88,6 +90,9 @@ internal sealed partial class SpeechVoice : IDisposable
 
     [DllImport("pingyi-voice")] private static extern IntPtr py_voice_open(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string model, [MarshalAs(UnmanagedType.LPUTF8Str)] string codec);
+    [DllImport("pingyi-voice")] private static extern IntPtr py_voice_open_device(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string model, [MarshalAs(UnmanagedType.LPUTF8Str)] string codec,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string device);
     [DllImport("pingyi-voice")] private static extern void py_voice_close(IntPtr context);
     [DllImport("pingyi-voice")] private static extern int py_voice_speak(IntPtr context,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string text, [MarshalAs(UnmanagedType.LPUTF8Str)] string language,

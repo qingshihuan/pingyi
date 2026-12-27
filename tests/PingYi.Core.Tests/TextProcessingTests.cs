@@ -36,6 +36,21 @@ public sealed class TextProcessingTests
     }
 
     [Theory]
+    [InlineData("明日", "明日", "ja", "ja")]
+    [InlineData("こんにちは世界", "世界", "auto", "ja")]
+    [InlineData("Bonjour tout le monde.", "tout", "auto", "fr")]
+    [InlineData("The word is merci.", "merci", "en", "fr")]
+    [InlineData("生词 vocabulary", "vocabulary", "zh", "en")]
+    [InlineData("Hello world", "Hello world", "auto", "en")]
+    [InlineData("你好", "你好", "unknown", "zh")]
+    [InlineData("مرحبا", "مرحبا", null, "ar")]
+    public void Source_reading_uses_the_source_context_for_ambiguous_selections(
+        string original, string selection, string? hint, string expected)
+    {
+        Assert.Equal(expected, TextProcessing.ResolveSourceReadingLanguage(original, selection, hint));
+    }
+
+    [Theory]
     [InlineData("zh", "auto-opposite", "en")]
     [InlineData("zh-Hant", "auto-opposite", "en")]
     [InlineData("en", "auto-opposite", "zh")]

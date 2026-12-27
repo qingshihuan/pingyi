@@ -32,6 +32,38 @@ def sha256_text_file(path: Path) -> str:
 
 
 class ReleaseLicenseAuditTests(unittest.TestCase):
+    def test_optional_voice_libraries_and_archives_cannot_leak_into_main_package(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name in ("pingyi-voice.dll", "libpingyi-voice-vulkan.so", "PingYi-QwenTTS-1.0.0-win-x64.zip"):
+                (root / name).write_bytes(b"unexpected")
+            (root / "pingyi-audio.dll").write_bytes(b"required")
+            self.assertEqual(3, len(audit.find_forbidden_files(root)))
+
+    def test_main_speech_license_collection_works_without_native_tts_files(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "onnxruntime.dll").write_bytes(b"cpu adapter")
+            output = root / "licenses"
+            components = collector.collect_native_runtimes(root, output)
+            self.assertEqual({"ONNX Runtime", "miniaudio"}, {c["name"] for c in components})
+
+    def test_directml_runtime_is_allowed_only_in_its_own_folder_with_a_pinned_digest(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            directory = root / "speech-dml"
+            directory.mkdir()
+            for name in audit.SPEECH_DML_RUNTIME:
+                library = directory / name
+                library.write_bytes(b"unexpected")
+                self.assertEqual([library], audit.find_forbidden_files(root))
+                digest = hashlib.sha256(library.read_bytes()).hexdigest()
+                with mock.patch.dict(audit.SPEECH_DML_RUNTIME, {name: digest}):
+                    self.assertEqual([], audit.find_forbidden_files(root))
+                    misplaced = library.rename(root / name)
+                    self.assertEqual([misplaced], audit.find_forbidden_files(root))
+                    misplaced.unlink()
+
     def test_only_known_root_cpu_library_is_allowed_for_speech(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

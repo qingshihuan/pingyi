@@ -24,6 +24,8 @@ public sealed partial class ManagedModelService
         {
             // Serialize with loading/stopping the owned server. Never unlink a running backend
             // and never kill an unrelated model server by process name.
+            if (_dictationBackend == backend)
+                throw new ProviderException("runtime_in_use", "听写正在使用该后端，请先结束听写。 / Finish dictation before removing its runtime.");
             if (HasRunningOwnedBackend && (_runningBackendId is null || _runningBackendId == backend))
                 throw new ProviderException("runtime_in_use", "该后端正在运行，请先安装并切换到其他后端，再卸载旧后端。 / Switch to another backend before uninstalling the active one.");
             return await Runtimes.RemoveDownloadedAsync(backend, operation.Token);

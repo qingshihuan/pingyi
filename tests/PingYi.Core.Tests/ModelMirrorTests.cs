@@ -165,6 +165,7 @@ public sealed class ModelMirrorTests : IDisposable
     [InlineData(SpeechPack.XAsr)]
     [InlineData(SpeechPack.Melo)]
     [InlineData(SpeechPack.QwenAsr)]
+    [InlineData(SpeechPack.QwenAsrOnnx)]
     [InlineData(SpeechPack.QwenTts)]
     public async Task Speech_sources_resume_the_same_partial_and_stop_after_bounded_retries(SpeechPack pack)
     {
@@ -181,10 +182,10 @@ public sealed class ModelMirrorTests : IDisposable
     }
 
     [Fact]
-    public async Task Real_qwen_files_and_prior_archive_install_offline_when_available()
+    public async Task Real_onnx_files_and_prior_archive_install_offline_when_available()
     {
         if (Environment.GetEnvironmentVariable("PINGYI_SETUP_TEST_SPEECH") is not { Length: > 0 } assets) return;
-        const SpeechPack pack = SpeechPack.QwenAsr;
+        const SpeechPack pack = SpeechPack.QwenAsrOnnx;
         var package = SpeechPackage.Get(pack);
         var original = Path.Combine(assets, "models", "speech", package.Id);
         if (!Directory.Exists(original)) return;
@@ -216,12 +217,90 @@ public sealed class ModelMirrorTests : IDisposable
     {
         using var client = Client((_, _, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)));
         var packages = new SpeechPackages(_root.FullName, client);
-        const SpeechPack pack = SpeechPack.QwenAsr;
+        const SpeechPack pack = SpeechPack.QwenAsrOnnx;
         var part = packages.Folder(pack) + "." + SpeechPackage.LegacyAsrHash[..12] + ".part";
         File.WriteAllBytes(part, Bytes);
         Assert.Equal(SpeechPackage.LegacyAsrSize - 256, packages.Inspect(pack).RemainingBytes);
         await Assert.ThrowsAsync<HttpRequestException>(() => packages.InstallAsync(pack, new Progress<double>(), default));
         Assert.Equal([(Primary, 256L), (Mirror, 0L), (Primary, 0L)], _requests);
         Assert.Equal(Bytes, File.ReadAllBytes(part));
+    }
+
+    [Fact]
+    public async Task Qwen_gguf_and_legacy_onnx_have_independent_installation_and_resume_state()
+    {
+        const SpeechPack gguf = SpeechPack.QwenAsr, onnx = SpeechPack.QwenAsrOnnx;
+        using var client = Client((_, _, _) => throw new InvalidOperationException("Unexpected network request"));
+        var packs = new SpeechPackages(_root.FullName, client);
+        var package = SpeechPackage.Get(gguf);
+        Assert.Equal("qwen-asr-20260325", Path.GetFileName(packs.Folder(onnx)));
+        Assert.NotEqual(packs.Folder(gguf), packs.Folder(onnx));
+        Assert.Equal(["model.gguf", "mmproj.gguf"], package.Files);
+        Assert.Equal(package.Files, package.Assets.Select(a => a.FileName));
+        Assert.EndsWith("-Q4_K_M.gguf", package.Assets[0].Url);
+        Assert.EndsWith("-Q8_0.gguf", package.Assets[1].Url);
+        Assert.Equal(698608224L, package.Assets.Sum(a => a.Size));
+
+        var archive = packs.Folder(onnx) + "." + SpeechPackage.LegacyAsrHash[..12] + ".part";
+        File.WriteAllBytes(archive, Bytes);
+        Assert.Equal(SpeechPackage.LegacyAsrSize - Bytes.Length, packs.Inspect(onnx).RemainingBytes);
+        Assert.Equal(package.Assets.Sum(a => a.Size), packs.Inspect(gguf).RemainingBytes);
+
+        // Passive status checks use lengths only. Avoid downloading or allocating model buffers.
+        static void SizeFile(string path, long size)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            using var file = File.Create(path);
+            file.SetLength(size);
+        }
+        foreach (var file in SpeechPackage.Get(onnx).Assets)
+            SizeFile(Path.Combine(packs.Folder(onnx), file.FileName!), file.Size);
+        Assert.True(packs.Installed(onnx));
+        Assert.False(packs.Installed(gguf));
+        await packs.InstallAsync(onnx, new Progress<double>(), default);
+
+        var model = Path.Combine(packs.Folder(gguf), SpeechPackage.AsrModelFile);
+        var projector = Path.Combine(packs.Folder(gguf), SpeechPackage.AsrProjectorFile);
+        SizeFile(model, package.Assets[0].Size);
+        Assert.False(packs.Installed(gguf));
+        SizeFile(projector, package.Assets[1].Size - 1);
+        Assert.False(packs.Inspect(gguf).Installed);
+        SizeFile(projector, package.Assets[1].Size);
+        Assert.True(packs.Installed(gguf));
+        Assert.Equal(0, packs.Inspect(gguf).RemainingBytes);
+        await packs.InstallAsync(gguf, new Progress<double>(), default);
+        Assert.True(packs.Installed(onnx));
+        Assert.Equal(Bytes, File.ReadAllBytes(archive));
+        Assert.Empty(_requests);
+    }
+
+    [Fact]
+    public async Task Real_qwen_gguf_pair_installs_offline_and_preserves_prior_download_when_available()
+    {
+        if (Environment.GetEnvironmentVariable("PINGYI_SETUP_TEST_ASR_GGUF") is not { Length: > 0 } assets) return;
+        const SpeechPack pack = SpeechPack.QwenAsr;
+        using var client = Client((_, _, _) => throw new InvalidOperationException("Unexpected network request"));
+        var packs = new SpeechPackages(_root.FullName, client);
+        var legacy = packs.Folder(SpeechPack.QwenAsrOnnx) + "." + SpeechPackage.LegacyAsrHash[..12] + ".part";
+        File.WriteAllBytes(legacy, Bytes);
+        var package = SpeechPackage.Get(pack);
+        foreach (var file in package.Assets)
+        {
+            var name = Path.GetFileName(new Uri(file.Url).AbsolutePath);
+            File.Copy(Path.Combine(assets, name), packs.Folder(pack) + "." + file.Hash[..12] + ".part");
+        }
+        Assert.Equal(0, packs.Inspect(pack).RemainingBytes);
+        Assert.False(packs.Installed(pack));
+        await packs.InstallAsync(pack, new Progress<double>(), default);
+        Assert.True(packs.Installed(pack));
+        Assert.Empty(_root.GetDirectories(".install-*"));
+        Assert.Equal(legacy, Assert.Single(_root.GetFiles("*.part")).FullName);
+        Assert.Equal(Bytes, File.ReadAllBytes(legacy));
+        foreach (var file in package.Assets)
+        {
+            await using var installed = File.OpenRead(Path.Combine(packs.Folder(pack), file.FileName!));
+            Assert.Equal(file.Hash, Convert.ToHexStringLower(await SHA256.HashDataAsync(installed)));
+        }
+        Assert.Empty(_requests);
     }
 }

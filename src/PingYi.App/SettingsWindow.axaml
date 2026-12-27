@@ -24,11 +24,55 @@
       </TabItem>
       <TabItem x:Name="LocalSettingsTab" Header="本地模型管理" Classes="workspace-tab">
         <ScrollViewer x:Name="LocalScroll" Classes="workspace-page">
-          <StackPanel Margin="24,14,24,20" Spacing="18">
-            <StackPanel Spacing="5">
-              <TextBlock x:Name="LocalTitle" Classes="workspace-title"/>
-              <TextBlock x:Name="LocalModelHint" Classes="workspace-help"/>
-            </StackPanel>
+          <StackPanel Margin="24,14,24,12" Spacing="10">
+            <TextBlock x:Name="LocalTitle" Classes="workspace-title"/>
+            <Border Classes="preference-group" Padding="16,10,16,14" x:Name="LocalPresetPanel">
+              <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                  <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <TextBlock x:Name="PresetHeading" Classes="workspace-section" VerticalAlignment="Center"/>
+                    <Border x:Name="PresetDraft" IsVisible="False" CornerRadius="6" Padding="8,3"
+                            Background="{DynamicResource BrandSoftBrush}">
+                      <TextBlock x:Name="PresetDraftLabel" FontSize="12" Foreground="{DynamicResource BrandBrush}"/>
+                    </Border>
+                  </StackPanel>
+                  <Button Grid.Column="1" x:Name="LocalSpeechOptionsButton" Click="SpeechOptions_OnClick"
+                          Classes="ghost small-action" Foreground="{DynamicResource BrandBrush}"/>
+                </Grid>
+                <Grid x:Name="PresetValues" Grid.IsSharedSizeScope="True" ColumnDefinitions="*,Auto,*" RowDefinitions="Auto,Auto">
+                  <Grid x:Name="TranslationPresets" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="6">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="PresetLabels"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="PresetTranslationLabel" Classes="workspace-help"/>
+                    <TextBlock x:Name="PresetTranslation" Grid.Column="1" Classes="workspace-label" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="PresetRuntimeLabel" Grid.Row="1" Classes="workspace-help"/>
+                    <TextBlock x:Name="PresetRuntime" Grid.Row="1" Grid.Column="1" Classes="workspace-label" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="PresetGpuLabel" Grid.Row="2" Classes="workspace-help"/>
+                    <TextBlock x:Name="PresetGpu" Grid.Row="2" Grid.Column="1" Classes="workspace-label" VerticalAlignment="Center"/>
+                  </Grid>
+                  <Border x:Name="PresetDivider" Grid.Column="1" Width="1" Margin="16,1" Background="{DynamicResource BorderBrush}"/>
+                  <Grid x:Name="SpeechPresets" Grid.Column="2" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="4">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="PresetLabels"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="PresetDictationLabel" Classes="workspace-help"/>
+                    <TextBlock x:Name="PresetDictation" Grid.Column="1" Classes="workspace-label" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="PresetDictationDeviceLabel" Grid.Row="1" Classes="workspace-help"/>
+                    <TextBlock x:Name="PresetDictationDevice" Grid.Row="1" Grid.Column="1" Classes="workspace-label"/>
+                    <TextBlock x:Name="PresetReadingLabel" Grid.Row="2" Classes="workspace-help"/>
+                    <TextBlock x:Name="PresetReading" Grid.Row="2" Grid.Column="1" Classes="workspace-label" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="PresetReadingDeviceLabel" Grid.Row="3" Classes="workspace-help"/>
+                    <TextBlock x:Name="PresetReadingDevice" Grid.Row="3" Grid.Column="1" Classes="workspace-label"/>
+                    <TextBlock x:Name="PresetVoiceLabel" Grid.Row="4" Classes="workspace-help"/>
+                    <TextBlock x:Name="PresetVoice" Grid.Row="4" Grid.Column="1" Classes="workspace-label" VerticalAlignment="Center"/>
+                  </Grid>
+                </Grid>
+              </StackPanel>
+            </Border>
+            <TextBlock x:Name="LocalModelHint" Classes="workspace-help" Margin="0,3,0,0"/>
             <local:LocalModelPicker x:Name="LocalModels"/>
             <ContentControl x:Name="RuntimeHost" HorizontalContentAlignment="Stretch"/>
             <Expander x:Name="ManagedModelExpander" Classes="setup-options">

@@ -19,6 +19,7 @@ public sealed partial class RuntimeManager : IAsyncDisposable
     private readonly SemaphoreSlim _installGate = new(1, 1);
     private readonly CancellationTokenSource _lifetime = new();
     private Task<IReadOnlyList<GpuHardware>>? _hardware;
+    private readonly Dictionary<InstalledRuntime, Task<IReadOnlyList<RuntimeDevice>>> _probing = [];
     private int _disposed;
     public RuntimeManager(AppDataPaths paths) : this(Path.Combine(paths.DataDirectory, "runtime-packages"), paths.LlamaRuntimeDirectory) { }
     internal RuntimeManager(string store, string bundled)
@@ -28,6 +29,29 @@ public sealed partial class RuntimeManager : IAsyncDisposable
             { Timeout = Timeout.InfiniteTimeSpan };
     }
     public string DirectoryPath => _store;
+
+    // Share simultaneous UI/ASR/translation probes. Never cache free VRAM across requests.
+    public Task<IReadOnlyList<RuntimeDevice>> ListDevicesAsync(InstalledRuntime runtime, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        if (runtime.Backend == "cpu") return Task.FromResult<IReadOnlyList<RuntimeDevice>>([]);
+        lock (_probing)
+        {
+            if (!_probing.TryGetValue(runtime, out var probe) || probe.IsCompleted)
+            {
+                probe = GpuInventory.ListDevicesAsync(runtime.Executable, runtime.Backend, _lifetime.Token);
+                _probing[runtime] = probe;
+                _ = probe.ContinueWith(t =>
+                {
+                    _ = t.Exception;
+                    lock (_probing)
+                        if (_probing.GetValueOrDefault(runtime) == t) _probing.Remove(runtime);
+                }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            }
+            return probe.WaitAsync(token);
+        }
+    }
     public Task<IReadOnlyList<GpuHardware>> DetectAsync(bool refresh, CancellationToken token)
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);

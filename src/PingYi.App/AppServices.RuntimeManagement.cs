@@ -98,6 +98,9 @@ public sealed partial class AppServices
             if (backend == Settings.ManagedRuntimeBackend ||
                 (RuntimeDeviceChoice.TryParse(Settings.ManagedRuntimeDevice, out var selected, out _, out _) && selected == backend))
                 throw new ProviderException("runtime_in_use", "请先安装并切换到另一个后端，再卸载当前保存的后端。 / Switch to another backend before uninstalling the saved backend.");
+            if (Speech.Options is { Dictation: SpeechPack.QwenAsr, DictationEnabled: true } voice &&
+                RuntimeDeviceChoice.TryParse(voice.DictationDevice, out var pinned, out _, out _) && pinned == backend)
+                throw new ProviderException("runtime_in_use", "听写已指定此后端的显卡，请先在语音设置中切换设备。 / Change the pinned dictation device in Voice settings first.");
             // Do not stop a loading server as a side effect of checking whether removal is safe.
             await ManagedRuntimeStartupTask.WaitAsync(lifetime.Token);
             return await ManagedModels.RemoveDownloadedRuntimeAsync(backend, lifetime.Token);

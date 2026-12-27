@@ -10,7 +10,8 @@ public partial class SettingsWindow
     private bool _runtimeStatusClosed;
     private void InitializeRuntimeStatusPage()
     {
-        RuntimeStatusPage.RefreshRequested += async (_, _) => await RefreshRuntimeStatusAsync(true);
+        RuntimeStatusPage.RefreshRequested += async (_, _) =>
+            await Task.WhenAll(RefreshRuntimeStatusAsync(true), DetectSpeechPresetsAsync());
         RuntimeStatusPage.SpeechSettingsRequested += async (_, _) => await ShowSpeechSettingsAsync();
         RuntimeStatusPage.NavigateRequested += tab =>
         {
@@ -70,6 +71,7 @@ public partial class SettingsWindow
                 var snapshot = await read(token, force);
                 if (_runtimeStatusClosed) return;
                 if (snapshot.Settings != settings()) continue;
+                SetLocalPresets(snapshot.Settings);
                 RuntimeStatusPage.SetSnapshot(snapshot);
                 return;
             }

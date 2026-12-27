@@ -33,10 +33,22 @@ public sealed class SpeechWorker
             using var reader = new BinaryReader(Console.OpenStandardInput(), Encoding.UTF8, true);
             var pack = (SpeechPack)reader.ReadInt32();
             var options = new SpeechOptions(pack, pack, reader.ReadString(), reader.ReadInt32()).Normalize();
+            var choice = reader.ReadString();
             var target = reader.ReadString();
             var text = reader.ReadString();
             var root = new SpeechPackages(Path.Combine(new AppDataPaths().ModelDirectory, "speech"));
             if (!root.Installed(pack)) return 3;
+            var device = "cpu";
+            if (pack == SpeechPack.QwenAsr && choice != "cpu") return 3; // Capture only. The parent owns llama.cpp.
+            if (choice != "cpu")
+            {
+                var inventory = NativeSpeechCompute.Enumerate(SpeechComputeDevice.BackendFor(pack));
+                var selected = SpeechComputeDevice.Resolve(pack, choice, inventory);
+                if (selected == null) return 6;
+                worker.Send(SpeechPhase.Loading, selected.Label);
+                device = NativeSpeechCompute.Activate(selected);
+            }
+            else worker.Send(SpeechPhase.Loading, "CPU");
             // A few native readers use narrow Windows paths. The isolated worker
             // can use ASCII-relative names even when the profile contains CJK.
             Environment.CurrentDirectory = root.Folder(pack);
@@ -57,13 +69,13 @@ public sealed class SpeechWorker
             }) { IsBackground = true }.Start();
 
             var transcript = "";
-            if (pack is SpeechPack.XAsr or SpeechPack.QwenAsr)
-                transcript = worker.Listen(pack, dir);
+            if (pack is SpeechPack.XAsr or SpeechPack.QwenAsr or SpeechPack.QwenAsrOnnx)
+                transcript = worker.Listen(pack, dir, device);
             else
             {
                 var language = SpeechOptions.Language(pack, target);
                 if (language == null || string.IsNullOrWhiteSpace(text)) return 4;
-                worker.ReadAloud(dir, options, text, language);
+                worker.ReadAloud(dir, options, text, language, device);
             }
             worker.Send(SpeechPhase.Finished, transcript);
             return 0;
@@ -71,9 +83,17 @@ public sealed class SpeechWorker
         catch { return 5; }
     }
 
-    private string Listen(SpeechPack pack, string dir)
+    private void Ready(string device)
     {
-        using var recognizer = new DictationDecoder(pack, dir);
+        NativeSpeechCompute.Verify(device);
+        Send(SpeechPhase.Ready);
+    }
+
+    private string Listen(SpeechPack pack, string dir, string device)
+    {
+        using var recognizer = pack == SpeechPack.QwenAsr ? null : new DictationDecoder(pack, dir, device);
+        Ready(device);
+        if (_finish) return "";
         using var microphone = new SpeechDevice(true, 16000);
         var frame = new float[320];
         var sentence = new List<float>();
@@ -102,11 +122,10 @@ public sealed class SpeechWorker
             if (quiet >= 400 && voice < 4) break;
             sentence.AddRange(frame);
             if (voice == 0 && sentence.Count > 8000) sentence.RemoveRange(0, frame.Length);
-            var partial = recognizer.Feed(frame);
-            if (voice >= 4 && (quiet >= 40 || sentence.Count >= 15 * 16000))
+            var partial = recognizer?.Feed(frame) ?? "";
+            if ((voice >= 4 && quiet >= 40) || sentence.Count >= LlamaAsrProtocol.MaxSamples)
             {
-                var final = recognizer.Finish(sentence);
-                Append(complete, final);
+                if (voice >= 3) FinishSegment();
                 sentence.Clear();
                 partial = "";
                 voice = quiet = 0;
@@ -121,8 +140,17 @@ public sealed class SpeechWorker
         }
         microphone.Dispose();
         Send(SpeechPhase.Recognizing);
-        if (voice >= 3) Append(complete, recognizer.Finish(sentence));
+        if (voice >= 3) FinishSegment();
         return complete.ToString();
+
+        void FinishSegment()
+        {
+            if (recognizer != null) Append(complete, recognizer.Finish(sentence));
+            else
+            {
+                lock (_eventGate) SpeechAudioPipe.Write(_events, CollectionsMarshal.AsSpan(sentence));
+            }
+        }
     }
 
     internal static void Append(StringBuilder result, string next)
@@ -133,10 +161,13 @@ public sealed class SpeechWorker
         result.Append(next);
     }
 
-    private void ReadAloud(string dir, SpeechOptions options, string text, string language)
+    private void ReadAloud(string dir, SpeechOptions options, string text, string language, string device)
     {
-        using var voice = new SpeechVoice(dir, options, language);
-        using var player = new SpeechDevice(false, voice.SampleRate);
+        using var voice = new SpeechVoice(dir, options, language, device);
+        var sampleRate = voice.SampleRate;
+        if (sampleRate <= 0) throw new InvalidDataException();
+        Ready(device);
+        using var player = new SpeechDevice(false, sampleRate);
         var started = false;
         foreach (var part in SpeechOptions.Sentences(text))
         {
@@ -157,14 +188,15 @@ internal sealed class DictationDecoder : IDisposable
     private OnlineStream? _stream;
     private readonly OfflineRecognizer? _offline;
     private string _partial = "";
-    public DictationDecoder(SpeechPack pack, string dir)
+    public DictationDecoder(SpeechPack pack, string dir, string provider = "cpu")
     {
+        if (pack is not (SpeechPack.XAsr or SpeechPack.QwenAsrOnnx)) throw new ArgumentOutOfRangeException(nameof(pack));
         string File(string name) => Path.Combine(dir, name);
         if (pack == SpeechPack.XAsr)
         {
             var c = new OnlineRecognizerConfig();
             c.ModelConfig.NumThreads = 2;
-            c.ModelConfig.Provider = "cpu";
+            c.ModelConfig.Provider = provider;
             c.ModelConfig.Debug = 0;
             c.ModelConfig.Transducer.Encoder = File("encoder.int8.onnx");
             c.ModelConfig.Transducer.Decoder = File("decoder.onnx");
@@ -176,12 +208,13 @@ internal sealed class DictationDecoder : IDisposable
             c.EnableEndpoint = 0;
             _online = new OnlineRecognizer(c);
             _stream = _online.CreateStream();
+            if (_stream.Handle == IntPtr.Zero) throw new InvalidDataException();
         }
         else
         {
             var c = new OfflineRecognizerConfig();
             c.ModelConfig.NumThreads = Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
-            c.ModelConfig.Provider = "cpu";
+            c.ModelConfig.Provider = provider;
             c.ModelConfig.Debug = 0;
             c.FeatConfig.SampleRate = 16000;
             c.FeatConfig.FeatureDim = 128;
@@ -192,6 +225,10 @@ internal sealed class DictationDecoder : IDisposable
             c.ModelConfig.Qwen3Asr.MaxNewTokens = 256;
             c.ModelConfig.Qwen3Asr.MaxTotalLen = 768;
             _offline = new OfflineRecognizer(c);
+            // sherpa's .NET wrapper can hold a null native recognizer after a
+            // failed session load. Detect this before opening the microphone.
+            using var probe = _offline.CreateStream();
+            if (probe.Handle == IntPtr.Zero) throw new InvalidDataException();
         }
     }
 

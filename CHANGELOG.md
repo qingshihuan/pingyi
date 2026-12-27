@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.3 — 2026-12-27
+
+- Select a word or passage in the source text and click **Read**, or listen to the entire text before translating. **Voice** is now next to **Pin** on Windows and Ubuntu.
+- Complete translations play automatically when a compatible voice model is configured and enabled. Turn off **Automatically read translations aloud** in Voice settings to keep manual playback. If the source is playing, the translation waits for it to finish.
+- Qwen3-ASR 0.6B GGUF shares the translation llama.cpp runtime and GPU inventory. Existing ONNX selections and partial downloads are preserved. The new model and audio projector total about 666 MiB.
+- View model, backend, device and voice choices in **Local models**. Choose devices separately for dictation and playback. Qwen3-TTS keeps its nine voices and downloads its CPU and Vulkan engine on demand. The optional Windows and Linux components are verified against the matching desktop package.
+
 ## 0.11.2 — 2026-12-27
 
 - Windows and Ubuntu now show **Dictation** on the home screen and in runtime details. Check pack availability and live activity, or open **Voice settings** directly. Refreshing never starts the microphone.

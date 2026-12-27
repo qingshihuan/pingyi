@@ -24,6 +24,7 @@ public sealed class LocalModelPicker : Grid
     internal event Action? SelectionChanged;
     internal bool FilesPresent { get; private set; }
     internal bool Partial { get; private set; }
+    internal static string ShortName(ManagedMultimodalModel model) => model.DisplayName.Split('·', 2)[0].Trim();
 
     public LocalModelPicker()
     {
@@ -32,7 +33,7 @@ public sealed class LocalModelPicker : Grid
         var group = Guid.NewGuid().ToString("N");
         foreach (var model in ManagedMultimodalModels.All)
         {
-            var title = new TextBlock { Text = model.IsRecommended ? "Qwen3.5 2B" : "Qwen3.5 0.8B",
+            var title = new TextBlock { Text = ShortName(model),
                 FontSize = 17, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 20, 0) };
             var hint = new TextBlock { Classes = { "workspace-help" }, LineHeight = 19, FontSize = 12.5 };
             var size = new TextBlock { Classes = { "workspace-label" }, FontSize = 12 };

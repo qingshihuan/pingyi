@@ -166,8 +166,11 @@ public sealed partial class CaptureCoordinator(AppServices services) : IAsyncDis
     private ResultWindow GetResultWindow() => _resultWindow ??= CreateResultWindow();
     private ResultWindow CreateResultWindow()
     {
-        var window = new ResultWindow();
-        window.Speech = services.Speech;
+        var window = new ResultWindow
+        {
+            Speech = services.Speech,
+            ConfiguredSourceLanguage = () => services.Settings.SourceLanguage
+        };
         window.SpeechStarting += () => { foreach (var other in AllResults()) if (other != window) other.StopSpeech(); };
         window.InputRequested += text => TranslateInputAsync(window, text);
         window.RetryRequested += () => RetrySelectionAsync(window);

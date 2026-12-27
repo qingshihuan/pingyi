@@ -138,6 +138,22 @@ public static class TextProcessing
             : "unknown";
     }
 
+    public static string ResolveSourceReadingLanguage(string original, string passage, string? sourceLanguage)
+    {
+        var source = LanguageCatalog.NormalizeSource(sourceLanguage);
+        if (source == LanguageCatalog.Auto) source = DetectLanguage(original);
+        if (passage == original) return source;
+
+        // A selection can switch languages. Keep the surrounding context for ambiguous
+        // words (e.g. a kanji-only selection in a Japanese sentence).
+        var detected = DetectLanguageForOfflineFallback(passage);
+        if (detected == "zh" && source == "ja") return source;
+        if (detected != "unknown") return detected;
+        if (source is "zh" or "zh-Hant" or "ja" or "ko" or "ru" or "ar" or "he" or "hi" or "th"
+            && passage.Any(char.IsAsciiLetter)) return "en";
+        return source;
+    }
+
     public static string ResolveTargetLanguage(string sourceLanguage, string configuredTarget)
     {
         if (LanguageCatalog.IsKnown(configuredTarget))

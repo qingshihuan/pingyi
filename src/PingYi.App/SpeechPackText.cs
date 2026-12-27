@@ -5,8 +5,29 @@ namespace PingYi.App;
 
 internal static class SpeechPackText
 {
-    internal static string Source(ISpeechProvider provider) => provider.UsingHuggingFace
-        ? "Hugging Face" : Pick("魔搭", "ModelScope");
+    internal static SpeechPack[] DictationPacks(ISpeechProvider provider) =>
+        provider.Options.Dictation == SpeechPack.QwenAsrOnnx || provider.Installed(SpeechPack.QwenAsrOnnx)
+            ? [SpeechPack.XAsr, SpeechPack.QwenAsr, SpeechPack.QwenAsrOnnx]
+            : [SpeechPack.XAsr, SpeechPack.QwenAsr];
+
+    internal static string DownloadStatus(ISpeechProvider provider, SpeechPack pack, double fraction)
+    {
+        var runtime = pack == SpeechPack.QwenTts && provider.InstallingVoiceRuntime;
+        var target = runtime ? Pick("朗读引擎", "voice engine") : Name(pack);
+        if (fraction >= .95)
+            return Pick($"正在校验并安装 {target}…", $"Verifying and installing {target}…");
+        var source = runtime ? "GitHub" : provider.UsingHuggingFace ? "Hugging Face" : Pick("魔搭", "ModelScope");
+        return Pick($"正在下载 {target}  {fraction / .95:P0}", $"Downloading {target}  {fraction / .95:P0}")
+            + " · " + source;
+    }
+
+    internal static string RuntimeHint(SpeechPackInfo info) => info.VoiceRuntimeBytes > 0
+        ? Pick($"含 GitHub 朗读组件（{Size(info.VoiceRuntimeBytes)}），安装后检测显卡。",
+            $"Includes a {Size(info.VoiceRuntimeBytes)} voice engine from GitHub. GPU detection follows installation.")
+        : Pick("将安装本地朗读引擎并检测 Vulkan 显卡。", "The local voice engine will be installed before Vulkan detection.");
+
+    internal static string LlamaUnavailable => Pick("未找到可用的 llama.cpp 后端。请在「本地模型」中安装，或改用其他听写模型。",
+        "No usable llama.cpp runtime. Install one under Local models or choose another dictation model.");
 
     internal static string Size(long bytes) => bytes is > 0 and < 1048576 ? "<1 MiB"
         : FormattableString.Invariant($"{bytes / 1048576d:0} MiB");
@@ -14,7 +35,8 @@ internal static class SpeechPackText
     internal static string Name(SpeechPack pack) => pack switch
     {
         SpeechPack.XAsr => "X-ASR",
-        SpeechPack.QwenAsr => "Qwen3-ASR",
+        SpeechPack.QwenAsr => "Qwen3-ASR GGUF",
+        SpeechPack.QwenAsrOnnx => "Qwen3-ASR ONNX",
         SpeechPack.Melo => "MeloTTS",
         SpeechPack.QwenTts => "Qwen3-TTS Q4",
         _ => throw new ArgumentOutOfRangeException(nameof(pack))
@@ -25,10 +47,15 @@ internal static class SpeechPackText
         var use = pack switch
         {
             SpeechPack.XAsr => Pick("中英实时", "ZH/EN live"),
+            SpeechPack.QwenAsr => "llama.cpp",
+            SpeechPack.QwenAsrOnnx => Pick("旧版", "Legacy"),
             SpeechPack.Melo => Pick("中英女声", "ZH/EN"),
-            _ => Pick("多语言", "Multilingual")
+            _ => Pick("九种音色", "9 voices")
         };
-        var state = showInstalled && info.Installed ? Pick("已安装", "Installed") : Size(info.TotalBytes);
+        var state = !info.Supported ? Pick("不可用", "Unavailable")
+            : showInstalled && info.Installed ? Pick("已安装", "Installed")
+            : !info.Installed && info.RemainingBytes == 0 ? Pick("待校验", "Verify")
+            : Size(info.Installed ? info.TotalBytes : info.RemainingBytes);
         return $"{Name(pack)} · {use} · {state}";
     }
 

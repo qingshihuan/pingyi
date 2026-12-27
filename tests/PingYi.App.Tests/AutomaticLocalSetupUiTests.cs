@@ -67,6 +67,10 @@ public sealed class AutomaticLocalSetupUiTests
             Assert.Single(configuration.Services);
             Assert.Equal(configuration.CurrentModel, window.ConfigurationCenter.Baseline!.CurrentModel);
             Assert.Equal(ManagedRuntimeBackends.Get(backend), window.RuntimeBackend.SelectedItem);
+            Assert.Equal(ManagedRuntimeBackends.Get(backend).LocalizedDisplayName,
+                window.FindControl<TextBlock>("PresetRuntime")!.Text);
+            Assert.Equal("Qwen3.5 2B · Q4", window.FindControl<TextBlock>("PresetTranslation")!.Text);
+            Assert.False(window.FindControl<Border>("PresetDraft")!.IsVisible);
             Assert.True(window.FindControl<Button>("SaveSettingsButton")!.IsEnabled);
             Assert.False(window.FindControl<Button>("AutomaticLocalSetupCancelButton")!.IsVisible);
         }

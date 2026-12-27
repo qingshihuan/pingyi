@@ -77,8 +77,19 @@ public class LocalSetupDesignTests
             window.FindControl<TabControl>("SettingsTabs")!.SelectedIndex = 2;
             var hardware = window.RuntimeHardware;
             hardware.SetDeviceChoices(devices, "vulkan");
+            var gpu = window.FindControl<TextBlock>("PresetGpu")!;
+            var runtime = window.FindControl<TextBlock>("PresetRuntime")!;
+            var pending = window.FindControl<Border>("PresetDraft")!;
+            Assert.Contains("6650 XT", gpu.Text);
+            Assert.Contains("Vulkan0", gpu.Text);
+            Assert.DoesNotContain(saved, gpu.Text);
+            Assert.Contains("Vulkan", runtime.Text);
+            Assert.False(pending.IsVisible);
             models.Select("qwen35-08b-q4");
+            Assert.True(pending.IsVisible);
+            Assert.Contains("Qwen3.5 2B", window.FindControl<TextBlock>("PresetTranslation")!.Text);
             models.Select("qwen35-2b-q4");
+            Assert.False(pending.IsVisible);
             Assert.Equal(saved, hardware.SelectedDevice);
             Assert.False(hardware.Advanced.IsExpanded);
             Assert.False(window.FindControl<Expander>("ManagedModelExpander")!.IsExpanded);
@@ -93,15 +104,105 @@ public class LocalSetupDesignTests
             Assert.Equal(models.ActionLabel, action.Content);
             UiText.Configure(dark ? "zh-CN" : "en-US");
             Assert.Equal(saved, hardware.SelectedDevice);
+            Assert.Equal(dark ? "听写模型" : "Dictation", window.FindControl<TextBlock>("PresetDictationLabel")!.Text);
+            Assert.Contains("6650 XT", gpu.Text);
             UiText.Configure(language);
             window.RuntimeBackend.SelectedItem = ManagedRuntimeBackends.Cpu;
             Assert.Equal("auto", hardware.SelectedDevice);
             Assert.False(hardware.Devices.IsEffectivelyVisible);
+            Assert.True(pending.IsVisible);
+            Assert.Contains("6650 XT", gpu.Text);
+            Assert.Contains("Vulkan", runtime.Text);
             hardware.Advanced.IsExpanded = true;
             Frame(window, "local-advanced-" + language);
             window.SelectApiSettings();
             Assert.Equal(1, window.FindControl<TabControl>("SettingsTabs")!.SelectedIndex);
             Assert.True(window.FindControl<Grid>("SettingsFooter")!.IsVisible);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void LocalPresets_use_saved_values_and_never_identify_a_reordered_GPU_by_index()
+    {
+        UiText.Configure("zh-CN");
+        var window = new SettingsWindow { Width = 1080, Height = 820 };
+        try
+        {
+            window.Show();
+            window.FindControl<TabControl>("SettingsTabs")!.SelectedIndex = 2;
+            var translation = window.FindControl<TextBlock>("PresetTranslation")!;
+            var gpu = window.FindControl<TextBlock>("PresetGpu")!;
+            var runtime = window.FindControl<TextBlock>("PresetRuntime")!;
+            var pending = window.FindControl<Border>("PresetDraft")!;
+            var hardware = window.RuntimeHardware;
+            RuntimeDevice[] devices = [new("vulkan", "Vulkan0", "AMD Radeon RX 6650 XT", 8192, 6000),
+                new("vulkan", "Vulkan1", "AMD Radeon RX 7900 XT", 20480, 18000)];
+            hardware.SetDeviceChoices(devices, "vulkan");
+            Assert.Contains("默认", translation.Text);
+            Assert.Equal("自动 · Vulkan", runtime.Text);
+            Assert.Contains("自动 · AMD Radeon RX 7900 XT", gpu.Text);
+            Assert.Equal("auto", hardware.SelectedDevice);
+            Assert.False(pending.IsVisible);
+            hardware.Devices.SelectedIndex = 1;
+            Assert.Contains("7900 XT", gpu.Text);
+            Assert.True(pending.IsVisible);
+
+            var saved = new AppSettings { ManagedRuntimeBackend = "vulkan", ManagedModelPackageId = "qwen35-08b-q4",
+                ManagedRuntimeDevice = RuntimeDeviceChoice.Encode(devices[1], devices) };
+            window.LoadSettings(saved);
+            hardware.SetDeviceChoices(devices, "vulkan");
+            Assert.Contains("0.8B", translation.Text);
+            Assert.DoesNotContain("自动", runtime.Text);
+            Assert.Contains("7900 XT", gpu.Text);
+            Assert.False(pending.IsVisible);
+            hardware.SetDeviceChoices([devices[0], devices[1] with { Name = "Changed GPU" }], "vulkan");
+            Assert.Equal("Vulkan1 · 待确认", gpu.Text);
+            Assert.Null(ToolTip.GetTip(gpu));
+            Assert.Equal(saved.ManagedRuntimeDevice, hardware.SelectedDevice);
+            window.LoadSettings(saved with { ManagedRuntimeBackend = "cpu" });
+            Assert.Equal("仅 CPU", runtime.Text);
+            Assert.Equal("不使用显卡", gpu.Text);
+            Assert.False(pending.IsVisible);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("zh-CN")]
+    [InlineData("en-US")]
+    public void LocalPresets_resize_without_overlapping_or_hiding_the_speech_shortcut(string language)
+    {
+        UiText.Configure(language);
+        var window = new SettingsWindow { Width = 1080, Height = 620 };
+        try
+        {
+            window.Show();
+            window.FindControl<TabControl>("SettingsTabs")!.SelectedIndex = 2;
+            window.FindControl<LocalModelPicker>("LocalModels")!.Select("qwen35-08b-q4");
+            window.RuntimeHardware.SetDeviceChoices([new("cuda12", "CUDA0",
+                "NVIDIA GeForce RTX 4090 Laptop GPU with an unusually long display name", 16384, 8000)], "cuda12");
+            var heading = window.FindControl<Border>("PresetDraft")!;
+            var open = window.FindControl<Button>("LocalSpeechOptionsButton")!;
+            var panel = window.FindControl<Border>("LocalPresetPanel")!;
+            var speech = window.FindControl<Grid>("SpeechPresets")!;
+            var translation = window.FindControl<Grid>("TranslationPresets")!;
+            foreach (var width in new[] { 1080, 720, 1080 })
+            {
+                window.Width = width;
+                window.UpdateLayout();
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Assert.True(heading.IsEffectivelyVisible && open.IsEffectivelyVisible);
+                Assert.True(heading.TranslatePoint(new Point(heading.Bounds.Width, 0), panel)!.Value.X <=
+                    open.TranslatePoint(default, panel)!.Value.X);
+                Assert.True(open.TranslatePoint(new Point(open.Bounds.Width, 0), panel)!.Value.X < panel.Bounds.Width);
+                Assert.Equal(width == 720 ? 1 : 0, Grid.GetRow(speech));
+                Assert.True(width == 720 ? translation.Bounds.Bottom <= speech.Bounds.Top :
+                    translation.Bounds.Right <= speech.Bounds.Left);
+                Assert.Contains("long display name", window.FindControl<TextBlock>("PresetGpu")!.Text);
+                Frame(window, $"preset-draft-{width}-{language}");
+            }
         }
         finally { window.Close(); }
     }

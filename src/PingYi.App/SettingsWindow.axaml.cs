@@ -32,6 +32,8 @@ public partial class SettingsWindow : Window
     {
         if (_services == null) return;
         await new SpeechOptionsWindow(_services.Speech).ShowDialog(this);
+        if (!_settingsClosed) RefreshLocalPresets();
+        if (!_settingsClosed && LocalSettingsTab.IsSelected) await DetectSpeechPresetsAsync();
     }
 
     public SettingsWindow(AppServices? services)
@@ -57,6 +59,7 @@ public partial class SettingsWindow : Window
         Closed += (_, _) =>
         {
             _settingsClosed = true;
+            _speechDetection?.Cancel();
             _updateRequest?.Cancel();
             UiText.LanguageChanged -= OnLanguageChanged;
             RuntimeHardware.Cancel();

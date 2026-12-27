@@ -12,13 +12,19 @@ internal sealed record SpeechPackage(string Id, SpeechAsset[] Assets, string[] F
     private const string Hf = "https://huggingface.co/";
     private const string XAsrFile = "sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-punct-int8-2026-06-05.tar.bz2";
     private const string MeloFile = "vits-melo-tts-zh_en.tar.bz2";
-    private const string AsrMs = Ms + "bujidc/sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25/resolve/c0ceb543a0460b6404d2e1bf678535a6d0530008/";
-    private const string AsrHf = Hf + "csukuangfj2/sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25/resolve/68818b2313fe77bd06f6a7c5068ff3ef59d02b8a/";
+    internal const string AsrModelFile = "model.gguf";
+    internal const string AsrProjectorFile = "mmproj.gguf";
+    private const string AsrMs = Ms + "wen14778591/Qwen3-ASR-0.6B-GGUF/resolve/";
+    private const string AsrHf = Hf + "hunter87/Qwen3-ASR-0.6B-GGUF/resolve/0290a84b18cb77b31b818eae86f53f906053e301/";
+    private const string OnnxAsrMs = Ms + "bujidc/sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25/resolve/c0ceb543a0460b6404d2e1bf678535a6d0530008/";
+    private const string OnnxAsrHf = Hf + "csukuangfj2/sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25/resolve/68818b2313fe77bd06f6a7c5068ff3ef59d02b8a/";
     private const string TtsMs = Ms + "tardigrade4ai/Qwen3-TTS-GGUF/resolve/ef827021b75965cb2f07ae51fa54b1c5160fec8f/";
     private const string TtsHf = Hf + "Serveurperso/Qwen3-TTS-GGUF/resolve/b7ee2e8c7459c3bea99da23e3d178125a7d1713c/";
 
-    private static SpeechAsset Asr(string path, long size, string hash) =>
-        new(AsrMs + path, AsrHf + path, size, hash, path);
+    private static SpeechAsset Asr(string name, string msRevision, long size, string hash, string target) =>
+        new(AsrMs + msRevision + "/" + name, AsrHf + name, size, hash, target);
+    private static SpeechAsset OnnxAsr(string path, long size, string hash) =>
+        new(OnnxAsrMs + path, OnnxAsrHf + path, size, hash, path);
     private static SpeechAsset Tts(string name, long size, string hash, string target) =>
         new(TtsMs + name, TtsHf + name, size, hash, target);
 
@@ -35,13 +41,21 @@ internal sealed record SpeechPackage(string Id, SpeechAsset[] Assets, string[] F
                 Hf + "lujihong/sherpa-onnx-asr/resolve/54ed0d6ad33a3a0de32e0245c4fe8a06359c144b/" + XAsrFile,
                 133895136, "fa5f63d618e5a01526e275a358bb7772e403f84808a4769fba52cffd8160bf74")],
             ["encoder.int8.onnx", "decoder.onnx", "joiner.int8.onnx", "tokens.txt"]),
-        SpeechPack.QwenAsr => new("qwen-asr-20260325",
-            [Asr("decoder.int8.onnx", 755914231, "4f6885be5959ae26af3089d38ee7972c5fafbeeb1cf8d5e76eab6d8b61ca5771"),
-             Asr("encoder.int8.onnx", 182491662, "60748d3e6744a57c9c91e1b17424a6c2990567e8adceb0783940c03ed98fa9d9"),
-             Asr("conv_frontend.onnx", 44148281, "d22dc4423e0940e49884e903d2ea2f7e5567c14fc1aed97e4e26d6b8f208ef9e"),
-             Asr("tokenizer/vocab.json", 2776833, "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"),
-             Asr("tokenizer/merges.txt", 1671853, "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5"),
-             Asr("tokenizer/tokenizer_config.json", 12487, "4942d005604266809309cabc9f4e9cb89ce855d59b14681fdc0e1cc62ea26c4c")],
+        // The Q4_K_M decoder and Q8_0 audio projector are a tested pair. Keep the
+        // ONNX directory and its resumable downloads independent across upgrades.
+        SpeechPack.QwenAsr => new("qwen-asr-0.6b-q4-72b8b21",
+            [Asr("Qwen3-ASR-0.6B-Q4_K_M.gguf", "e9221ee2fc1a104fb0a6e9e4b92fc8192df5aee8", 484215744,
+                "72b8b217cf784f51b997866fc83aefbe235458eb85e3bb7ccfabc74d330fa7a1", AsrModelFile),
+             Asr("mmproj-Qwen3-ASR-0.6B-Q8_0.gguf", "92b410345e0581676b7c439e18a8b99c6ca8c930", 214392480,
+                "41a342b5e4c514e968cb756de6cd1b7be39eff43c44c57a2ef5fc6522e36603d", AsrProjectorFile)],
+            [AsrModelFile, AsrProjectorFile]),
+        SpeechPack.QwenAsrOnnx => new("qwen-asr-20260325",
+            [OnnxAsr("decoder.int8.onnx", 755914231, "4f6885be5959ae26af3089d38ee7972c5fafbeeb1cf8d5e76eab6d8b61ca5771"),
+             OnnxAsr("encoder.int8.onnx", 182491662, "60748d3e6744a57c9c91e1b17424a6c2990567e8adceb0783940c03ed98fa9d9"),
+             OnnxAsr("conv_frontend.onnx", 44148281, "d22dc4423e0940e49884e903d2ea2f7e5567c14fc1aed97e4e26d6b8f208ef9e"),
+             OnnxAsr("tokenizer/vocab.json", 2776833, "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"),
+             OnnxAsr("tokenizer/merges.txt", 1671853, "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5"),
+             OnnxAsr("tokenizer/tokenizer_config.json", 12487, "4942d005604266809309cabc9f4e9cb89ce855d59b14681fdc0e1cc62ea26c4c")],
             ["conv_frontend.onnx", "encoder.int8.onnx", "decoder.int8.onnx", "tokenizer/vocab.json",
              "tokenizer/tokenizer_config.json", "tokenizer/merges.txt"]),
         SpeechPack.Melo => new("melo-zh-en-1",
@@ -123,7 +137,7 @@ internal sealed class SpeechPackages(string root, HttpClient? downloadClient = n
 
     private static string? LegacyPart(SpeechPack pack, SpeechPackage package, string folder)
     {
-        if (pack != SpeechPack.QwenAsr) return null;
+        if (pack != SpeechPack.QwenAsrOnnx) return null;
         var path = folder + "." + SpeechPackage.LegacyAsrHash[..12] + ".part";
         var file = new FileInfo(path);
         if (!file.Exists || file.Length is <= 0 or > SpeechPackage.LegacyAsrSize) return null;
@@ -218,7 +232,7 @@ internal sealed class SpeechPackages(string root, HttpClient? downloadClient = n
                     package.Extract(input, stage.FullName, token);
                 }
             }
-            if (pack == SpeechPack.QwenAsr) parts.Add(folder + "." + SpeechPackage.LegacyAsrHash[..12] + ".part");
+            if (pack == SpeechPack.QwenAsrOnnx) parts.Add(folder + "." + SpeechPackage.LegacyAsrHash[..12] + ".part");
             if (!package.Complete(stage.FullName)) throw new InvalidDataException();
             token.ThrowIfCancellationRequested();
             if (Directory.Exists(folder))

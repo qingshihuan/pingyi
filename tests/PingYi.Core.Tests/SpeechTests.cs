@@ -48,12 +48,14 @@ public sealed class SpeechTests
         if (Environment.GetEnvironmentVariable("PINGYI_SPEECH_TEST_ASSETS") is not { Length: > 0 } assets) return;
         var packages = new SpeechPackages(Path.GetRelativePath(Environment.CurrentDirectory,
             Path.Combine(assets, "models", "speech")));
-        foreach (var pack in Enum.GetValues<SpeechPack>())
+        // These four assets exercise the native adapters. The GGUF recognizer
+        // uses llama-server, not the in-process sherpa-onnx decoder below.
+        foreach (var pack in new[] { SpeechPack.XAsr, SpeechPack.QwenAsrOnnx, SpeechPack.Melo, SpeechPack.QwenTts })
         {
             if (packages.Installed(pack)) continue;
             var folder = packages.Folder(pack);
             Directory.CreateDirectory(Path.GetDirectoryName(folder)!);
-            if (pack == SpeechPack.QwenAsr)
+            if (pack == SpeechPack.QwenAsrOnnx)
             {
                 File.Copy(Path.Combine(assets, "qwen-asr.tar.bz2"),
                     folder + "." + SpeechPackage.LegacyAsrHash[..12] + ".part", true);
@@ -83,7 +85,7 @@ public sealed class SpeechTests
             Assert.True(pcm.Count > voice.SampleRate && pcm.Any(x => Math.Abs(x) > .01));
             var samples = Enumerable.Range(0, (int)(pcm.Count * 16000L / voice.SampleRate))
                 .Select(i => pcm[(int)(i * (long)voice.SampleRate / 16000)]).ToList();
-            foreach (var asr in new[] { SpeechPack.XAsr, SpeechPack.QwenAsr })
+            foreach (var asr in new[] { SpeechPack.XAsr, SpeechPack.QwenAsrOnnx })
             {
                 using var decoder = new DictationDecoder(asr, packages.Folder(asr));
                 foreach (var frame in samples.Chunk(320)) decoder.Feed(frame);

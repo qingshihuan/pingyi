@@ -4,7 +4,7 @@
 
 A Windows / Ubuntu desktop tool for screenshot recognition, translation, image description and local QR decoding. **Recognition and translation share one current multimodal model.** Image description and prompt reconstruction use the same selection.
 
-[Download the dictation release](https://github.com/qingshihuan/pingyi/releases/latest) · [v0.11.2 changes](CHANGELOG.md#0112--2026-12-27) · [v0.10.5 without speech](https://github.com/qingshihuan/pingyi/releases/tag/v0.10.5)
+[Download the dictation release](https://github.com/qingshihuan/pingyi/releases/latest) · [v0.11.3 changes](CHANGELOG.md#0113--2026-12-27) · [v0.10.5 without speech](https://github.com/qingshihuan/pingyi/releases/tag/v0.10.5)
 
 Windows displays raw pixels first and encodes the selected region after selection. See the [capture performance report](docs/CAPTURE_PERFORMANCE.md) for three-monitor measurements, limitations and post-selection timing.
 
@@ -28,9 +28,11 @@ Settings has five sections: **Current model, API models, Local models, Hotkeys, 
 
 Choose a model in the setup wizard or under **Local models**. **Download and use** retrieves missing components. Existing files can be verified or resumed. Recognition and translation tests must pass before switching. Cancelling keeps the previous configuration and preserves other form drafts.
 
-Translation weights, vision projectors and speech packs use **ModelScope** first. Downloads switch to **Hugging Face** after a 15-second connection or read timeout, an average below 256 KiB/s over a 20-second window, a transfer error or an integrity failure. Identical files resume at the saved offset. If the mirror also fails, the app retries ModelScope once without the speed threshold. Cancel stops all retries and preserves partial files. App and runtime updates have separate sources.
+Translation weights, vision projectors and speech weights use **ModelScope** first. Downloads switch to **Hugging Face** after a 15-second connection or read timeout, an average below 256 KiB/s over a 20-second window, a transfer error or an integrity failure. Identical files resume at the saved offset. If the mirror also fails, the app retries ModelScope once without the speed threshold. Cancel stops all retries and preserves partial files. App and runtime updates have separate sources.
 
-**Runtime & device** defaults to automatic GPU selection with CPU fallback. Saved devices are preserved. **Reset to auto** clears both preferences before applying. **Advanced settings** contains runtime updates, switching, GPU refresh and download relays. See [runtime downloads](docs/RUNTIME_DOWNLOADS.md).
+**Settings → Local models → Local presets** shows the translation model, runtime, GPU, dictation and read-aloud packs, voice and speed. Open **Voice settings** to change speech preferences. Editing the translation model or device leaves the saved values visible until you apply the changes successfully.
+
+Under **Runtime**, automatic selection prefers a compatible GPU with CPU fallback. The preset shows detected candidates. Check **Runtime status** for the device actually in use. If a saved GPU no longer matches the inventory, the preset shows “Check device”. **Reset to auto** clears both preferences before applying. **Advanced settings** contains runtime updates, switching, GPU refresh and download relays. See [runtime downloads](docs/RUNTIME_DOWNLOADS.md).
 
 | Use case | Local model | Initial download |
 | --- | --- | --- |
@@ -51,7 +53,7 @@ Manually configured loopback services that passed both capability tests can use 
 
 Choose dictation and reading independently. Saved preferences take priority, followed by compatible installed packs. The download estimate excludes installed packs and resumable bytes. Selecting the recommendation changes only the choices. Confirm the download to install. **Skip and start** stays visible, including during installation. Skipping or closing stops pending work, keeps reusable files, and preserves the verified model and previous speech preferences. Setup never opens the microphone. Change either choice later in **General**.
 
-Speech runs on CPU. Recommendations use the translation device actually selected after verification, logical CPU threads, available memory and AVX2 support. With dedicated GPU translation, the suggested minimums for Qwen3-ASR are 8 threads and 4 GiB free. For Qwen3-TTS Q4 they are 12 threads and 6 GiB free, with AVX2 required. With CPU translation, shared graphics, API or unknown hardware, the recommendation allows 2 extra threads and 1 GiB more headroom for each. Otherwise it suggests X-ASR or MeloTTS respectively. These are suggestions, and the user can change the supported selections. CPUs without AVX2 cannot select Qwen3-TTS.
+Model suggestions leave room for CPU fallback. Recommendations use the translation device actually selected after verification, logical CPU threads, available memory and AVX2 support. With dedicated GPU translation, the suggested minimums for Qwen3-ASR are 8 threads and 4 GiB free. For Qwen3-TTS Q4 they are 12 threads and 6 GiB free, with AVX2 required. With CPU translation, shared graphics, API or unknown hardware, the recommendation allows 2 extra threads and 1 GiB more headroom for each. Otherwise it suggests X-ASR or MeloTTS respectively. These are suggestions, and the user can change the supported selections. CPUs without AVX2 cannot select Qwen3-TTS.
 
 ## Text input, dictation and reading aloud
 
@@ -59,9 +61,20 @@ Use **Preview** in voice settings to hear the selected voice and speed before sa
 
 Choose **Type / Speak** on the home screen or **Type or dictate** in the tray. Type, paste or edit OCR text. Enter inserts a new line. Ctrl+Enter or **Translate** submits the current text. Editing stops playback and clears the previous translation.
 
-Under **General → Dictation and read-aloud settings** or **Voice** in the result window, download the packs you need and save. Keyboard use requires no speech download. Speech runs locally on CPU. Choose X-ASR 480 ms INT8 (128 MiB, streaming Chinese and English) or Qwen3-ASR 0.6B INT8 (941 MiB, multilingual phrases). For reading, choose MeloTTS (159 MiB, Chinese and English) or Qwen3-TTS 0.6B CustomVoice Q4 (820 MiB, AVX2, nine voices and ten languages). All packs are verified before installation. Qwen3-ASR now resumes individual files. Installed packs still work. An unfinished legacy archive resumes on ModelScope first. Switching to separate files cannot reuse compressed bytes.
+The optional speech step and **Local models → Voice settings** each offer separate dictation and reading devices. Opening the settings probes compatible processors without opening a microphone or loading models. Use **Detect again** after changing drivers or hardware.
 
-Click **Dictate**, wait for **Listening**, then speak into your default microphone. **Finish** inserts at the caret or replaces the selection. Escape cancels. Sessions stop after silence or 60 seconds. Check the text before translating. Remote translation requires separate approval each time and only sends text. No audio, transcript or translation history is saved. Use **Read** on complete translations to play, pause, resume or stop. Changing Qwen3-TTS playback speed also changes pitch. Ubuntu needs PulseAudio compatibility or ALSA.
+- **Qwen3-ASR GGUF** shares the installed llama.cpp runtime and GPU inventory with translation. Choose CPU, Vulkan, or a detected device from an installed CUDA or ROCm backend. A separate loopback process runs only for the dictation session. Finishing or cancelling releases it without unloading translation. Audio stays local even with a cloud translation profile.
+- **Auto** follows the active or saved translation device when possible. Qwen3-TTS uses its own CPU or Vulkan engine and prefers a unique match for the translation GPU. X-ASR favors CPU at four or more logical threads, MeloTTS and legacy Qwen3-ASR ONNX at twelve. Those three also support DirectML on Windows and use CPU on Ubuntu.
+- **Prefer GPU** chooses independently of translation. Automatic modes check free dedicated memory. Qwen3-ASR GGUF needs at least 2 GiB, Qwen3-TTS and legacy Qwen3-ASR ONNX 3 GiB, X-ASR and MeloTTS 1.5 GiB. An unsuitable or unavailable GPU can trigger a CPU fallback before recording or playback begins. **CPU only** and manual GPU selections stay pinned. Reselect a missing GPU before continuing.
+- Open **Voice** beside **Pin** at the top right of the text translation or results window, or go to **General → Dictation and read-aloud settings**. Install the packs you need and save. Keyboard input requires no speech downloads. Choose X-ASR 480 ms INT8 (128 MiB, streaming Chinese and English) or Qwen3-ASR 0.6B GGUF (666 MiB for the Q4 model and Q8 audio projector). Existing ONNX users can continue offline. The legacy files and resumable downloads remain separate. For reading, choose MeloTTS (159 MiB) or Qwen3-TTS 0.6B CustomVoice Q4 (820 MiB of weights, AVX2, nine voices and ten languages).
+
+**On-demand Qwen3-TTS engine.** Only installing this pack triggers a GitHub Release component download. The CPU and Vulkan libraries share a small ZIP, about 13.4 MiB in the Windows test build. The desktop manifest pins the size and SHA-256 of the archive and its contents. Existing weights and matching components are reused. For offline installation, place the matching `PingYi-QwenTTS-<version>-<rid>.zip` next to the app or in `speech-runtime` under the app data directory, then select Install. Use `win-x64` or `linux-x64` as appropriate. Missing model weights require a separate download. See the [speech runtime notes](docs/SPEECH_RUNTIME.md) for the validation results.
+
+Click **Dictate**, wait for **Listening**, then speak into your default microphone. **Finish** inserts at the caret or replaces the selection. Escape cancels. Sessions stop after silence or 60 seconds. Check the text before translating. Remote translation requires separate approval each time and only sends text. No audio, transcript or translation history is saved.
+
+- **Read source text on demand.** Select a word or passage and click **Read** beside **Source**, or leave it unselected to hear the whole text. This works with typed, pasted, dictated and recognized text before, during or after translation, including when translation fails. Reading never submits a translation. Local language detection uses the surrounding text and available language hints. Short words can be ambiguous.
+- **Play completed translations automatically.** This defaults to on for a saved, enabled and installed voice model. Clear **Automatically read translations aloud** under **Voice** and save to keep both buttons manual. First-run setup also offers **Auto-read translations**. Missing models, unsupported languages and empty or incomplete translations skip automatic playback.
+- Pause, resume or stop on the active side, or click **Read** on the other side to switch. If the source is playing when translation finishes, the translation waits until the source finishes. Stopping, editing, hiding or minimizing cancels queued playback. Changing Qwen3-TTS playback speed also changes pitch. Ubuntu needs PulseAudio compatibility or ALSA.
 
 ## Capture and privacy
 
@@ -87,7 +100,7 @@ The current Complete edition retains its existing data directories (`%LOCALAPPDA
 
 ## Build and verify
 
-The packaging scripts build native speech libraries with Python 3.12+, CMake and a C/C++ compiler. For a local debug build run `python scripts/build-speech.py src/PingYi.App/bin/Debug/net10.0` after building. The script checks the pinned source digests.
+The packaging scripts build native speech libraries with Python 3.12+, CMake and a C/C++ compiler. For a local debug build run `python scripts/build-speech.py src/PingYi.App/bin/Debug/net10.0` after building. Append `--vulkan` to that command to build the separate Vulkan voice library. On Windows also run `python scripts/build-speech-dml.py src/PingYi.App/bin/Debug/net10.0` for DirectML. When `VULKAN_SDK` is unset, the build downloads and verifies a pinned SDK for the build only.
 
 .NET 10 SDK is required. Python is needed only for development/release checks, not application inference.
 

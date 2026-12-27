@@ -2,17 +2,19 @@
         x:Class="PingYi.App.ResultWindow" Classes="workspace" Title="{DynamicResource Text.43fb060119c0}"
         Width="660" Height="580" MinWidth="460" MinHeight="440" ShowInTaskbar="False" WindowStartupLocation="Manual">
   <Window.Styles><StyleInclude Source="avares://PingYi.App/Styles/Workspace.axaml" /></Window.Styles>
-  <Grid Margin="18" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
-    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-      <StackPanel Spacing="5">
-        <TextBlock x:Name="ResultHeading" Text="{DynamicResource String.ResultTitle}" FontSize="20" FontWeight="SemiBold" />
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="7">
-          <Border x:Name="ResultStatusIndicator" Width="6" Height="6" CornerRadius="3" Background="{DynamicResource BrandBrush}" VerticalAlignment="Center" />
-          <TextBlock Grid.Column="1" x:Name="StatusText" Text="{DynamicResource Text.660640f5b06f}" Classes="workspace-help" FontSize="12" MaxHeight="42" TextTrimming="CharacterEllipsis"
-                     ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" AutomationProperties.LiveSetting="Polite" />
-        </Grid>
-      </StackPanel>
+  <Window.Resources>
+    <StreamGeometry x:Key="ReadAloudIcon">M3 9H7L12 5V19L7 15H3Z M16 8Q20 12 16 16 M19 5Q26 12 19 19</StreamGeometry>
+  </Window.Resources>
+  <Grid x:Name="ResultLayout" Margin="18" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
+    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12">
+      <TextBlock x:Name="ResultHeading" Text="{DynamicResource String.ResultTitle}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top">
+        <Button x:Name="VoiceSettingsButton" Classes="secondary" Click="VoiceSettings_OnClick" CornerRadius="999" MinHeight="34" Padding="10,6">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Path Classes="symbol" Width="14" Height="14" Data="M4 5H20 M4 12H20 M4 19H20 M8 2V8 M16 9V15 M10 16V22"/>
+            <TextBlock x:Name="VoiceSettingsLabel" FontSize="12" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
         <ToggleButton x:Name="PinButton" Classes="pin" Click="PinButton_OnClick" AutomationProperties.Name="{DynamicResource Text.17b67e10f03b}" CornerRadius="999" MinHeight="34" Padding="10,6">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <Path Classes="symbol" Width="14" Height="14" Data="M8 3H16L15 9L19 13V15H13V21 M11 21V15H5V13L9 9Z" />
@@ -23,21 +25,36 @@
           <Path Classes="symbol" Width="14" Height="14" Stroke="{DynamicResource SecondaryTextBrush}" Data="M5 5L19 19 M19 5L5 19" />
         </Button>
       </StackPanel>
+      <Grid Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*" ColumnSpacing="7" Margin="0,2,0,0">
+        <Border x:Name="ResultStatusIndicator" Width="6" Height="6" CornerRadius="3" Background="{DynamicResource BrandBrush}" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1" x:Name="StatusText" Text="{DynamicResource Text.660640f5b06f}" Classes="workspace-help" FontSize="12" MaxHeight="42" TextTrimming="CharacterEllipsis"
+                   ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" AutomationProperties.LiveSetting="Polite" />
+      </Grid>
+      <TextBlock Grid.Row="2" Grid.ColumnSpan="2" x:Name="SpeechStatusText" IsVisible="False" FontSize="12" Margin="13,3,0,0"
+                 Foreground="{DynamicResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis"
+                 ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" AutomationProperties.LiveSetting="Polite"/>
     </Grid>
     <ProgressBar Grid.Row="1" x:Name="ProcessingProgress" Height="3" IsIndeterminate="True" Foreground="{DynamicResource BrandBrush}" AutomationProperties.Name="{DynamicResource Text.01f61382b4b0}" />
     <Grid Grid.Row="2" x:Name="ResultContentGrid" RowDefinitions="*,*" RowSpacing="14">
       <Border x:Name="SourceCard" Classes="workspace-card" Padding="12">
         <Grid RowDefinitions="Auto,*" RowSpacing="6">
-          <Grid ColumnDefinitions="*,Auto,Auto,Auto">
-            <TextBlock Text="{DynamicResource Text.354b28c85333}" Classes="workspace-label" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
-            <Button Grid.Column="1" x:Name="DictateButton" Classes="secondary" MinHeight="28" Padding="9,3" Click="Dictate_OnClick">
+          <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto">
+            <TextBlock x:Name="SourceHeading" Text="{DynamicResource Text.354b28c85333}" Classes="workspace-label" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
+            <Button Grid.Column="1" x:Name="DictateButton" Classes="secondary" MinHeight="28" Padding="9,3" Margin="0,0,6,0" Click="Dictate_OnClick">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <Path Classes="symbol" Width="14" Height="14" Data="M9 5 A3 3 0 0 1 15 5 V11 A3 3 0 0 1 9 11 Z M5 10 V11 A7 7 0 0 0 19 11 V10 M12 18V22 M9 22H15" />
                 <TextBlock x:Name="DictateLabel" VerticalAlignment="Center" FontSize="12"/>
               </StackPanel>
             </Button>
-            <Button Grid.Column="2" x:Name="VoiceSettingsButton" Classes="ghost" Click="VoiceSettings_OnClick" MinHeight="28" Padding="8,3" FontSize="12"/>
-            <Button Grid.Column="3" Classes="ghost" Click="CopySourceButton_OnClick" Padding="8,3" MinHeight="28" AutomationProperties.Name="{DynamicResource Text.2e8a27d3a971}">
+            <Button Grid.Column="2" x:Name="CancelDictationButton" Classes="ghost" Content="{DynamicResource String.Cancel}" Click="StopSpeech_OnClick" IsVisible="False" MinHeight="28" Padding="8,3" FontSize="12"/>
+            <Button Grid.Column="3" x:Name="ReadSourceButton" Classes="secondary" Click="ReadAloud_OnClick" Padding="9,3" MinHeight="28">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Path Classes="symbol" Width="14" Height="14" Data="{StaticResource ReadAloudIcon}"/>
+                <TextBlock x:Name="ReadSourceLabel" VerticalAlignment="Center" FontSize="12"/>
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="4" x:Name="StopSourceReadingButton" Classes="ghost" MinHeight="28" Padding="8,3" Click="StopSpeech_OnClick" IsVisible="False" FontSize="12"/>
+            <Button Grid.Column="5" x:Name="CopySourceButton" Classes="ghost" Click="CopySourceButton_OnClick" Padding="8,3" MinHeight="28" AutomationProperties.Name="{DynamicResource Text.2e8a27d3a971}">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <Path Classes="symbol" Width="13" Height="13" Data="M8 8H20V20H8Z M4 16H3V3H16V4" />
                 <TextBlock Text="{DynamicResource Text.63d90d977348}" FontSize="12" Foreground="{DynamicResource BrandBrush}" />
@@ -45,16 +62,17 @@
             </Button>
           </Grid>
           <TextBox Grid.Row="1" x:Name="SourceTextBox" Classes="result-text" FontSize="15" LineHeight="25"
+                   ClearSelectionOnLostFocus="False" IsInactiveSelectionHighlightEnabled="True"
                    AcceptsReturn="True" TextWrapping="Wrap" ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{DynamicResource Text.07dfec93a84e}" />
         </Grid>
       </Border>
-      <Border Grid.Row="1" Classes="workspace-card" Padding="12" BorderBrush="{DynamicResource BrandSoftBrush}">
+      <Border Grid.Row="1" x:Name="OutputCard" Classes="workspace-card" Padding="12" BorderBrush="{DynamicResource BrandSoftBrush}">
         <Grid RowDefinitions="Auto,Auto,*" RowSpacing="6">
           <Grid ColumnDefinitions="*,Auto,Auto,Auto">
             <TextBlock x:Name="OutputHeading" Text="{DynamicResource Text.80461c2decc5}" Classes="workspace-label" Foreground="{DynamicResource BrandBrush}" VerticalAlignment="Center" />
             <Button Grid.Column="1" x:Name="ReadAloudButton" Classes="secondary" Click="ReadAloud_OnClick" Padding="9,3" MinHeight="28">
               <StackPanel Orientation="Horizontal" Spacing="6">
-                <Path Classes="symbol" Width="14" Height="14" Data="M3 9H7L12 5V19L7 15H3Z M16 8Q20 12 16 16 M19 5Q26 12 19 19"/>
+                <Path Classes="symbol" Width="14" Height="14" Data="{StaticResource ReadAloudIcon}"/>
                 <TextBlock x:Name="ReadAloudLabel" VerticalAlignment="Center" FontSize="12"/>
               </StackPanel>
             </Button>

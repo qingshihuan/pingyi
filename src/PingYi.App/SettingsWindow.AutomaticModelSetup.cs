@@ -92,6 +92,7 @@ public partial class SettingsWindow
                     .Where(choice => choice.Selection?.ServiceId != ModelConfiguration.Managed).Append(current).ToArray();
                 CurrentModelCombo.SelectedItem = current;
             }
+            SetLocalPresets(settings);
             RuntimeHardware.ApplySettings(settings);
             MigrationNoticeText.Text = settings.ModelConfiguration?.MigrationNotice;
         }

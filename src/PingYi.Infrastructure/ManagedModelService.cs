@@ -280,7 +280,7 @@ public sealed partial class ManagedModelService : IAsyncDisposable
                 {
                     if (runtime.IsGpu)
                     {
-                        var devices = await GpuInventory.ListDevicesAsync(runtime.ExecutablePath, runtime.BackendId, cancellationToken);
+                        var devices = await Runtimes.ListDevicesAsync(installed, cancellationToken);
                         var device = RuntimeDeviceChoice.Resolve(deviceSelection, runtime.BackendId, devices)
                             ?? throw new ProviderException("runtime_no_gpu", "此后端未枚举到可用显卡。");
                         runtime = runtime with { Device = device };
@@ -571,6 +571,7 @@ public sealed partial class ManagedModelService : IAsyncDisposable
             await _lifetime.CancelAsync();
             await ShutdownWork.RunAllAsync(
                 () => Runtimes.DisposeAsync().AsTask(),
+                async () => { await _dictationGate.WaitAsync(); _dictationGate.Release(); },
                 async () =>
                 {
                     await _operationGate.WaitAsync();

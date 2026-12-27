@@ -11,8 +11,8 @@ public sealed record SpeechHardware(int Threads, long AvailableMiB, bool Support
         return device.LikelySharedMemory ? TranslationLoad.SharedGpu : TranslationLoad.DedicatedGpu;
     }
 
-    // These are conservative suggestions, not minimum requirements. Speech is
-    // always CPU-only. Reserve more capacity when translation may share the CPU
+    // Keep the CPU fallback viable even on a system with a capable GPU.
+    // Reserve more capacity when translation may share the CPU
     // or system RAM. Free memory is sampled after the translation model loads.
     public SpeechOptions Recommend()
     {
@@ -25,7 +25,11 @@ public sealed record SpeechHardware(int Threads, long AvailableMiB, bool Support
     }
 }
 
-public readonly record struct SpeechPackInfo(bool Installed, long TotalBytes, long RemainingBytes, bool Supported = true);
+public readonly record struct SpeechPackInfo(bool Installed, long TotalBytes, long RemainingBytes, bool Supported = true)
+{
+    public long VoiceRuntimeBytes { get; init; }
+    public bool VoiceRuntimePending { get; init; }
+}
 
 public static class SpeechSetup
 {
@@ -38,13 +42,21 @@ public static class SpeechSetup
             Dictation = Reuse(recommended.Dictation, SpeechPack.XAsr, SpeechPack.QwenAsr),
             Reading = Reuse(recommended.Reading, SpeechPack.Melo, SpeechPack.QwenTts)
         };
-        if (!hardware.SupportsAvx2) selection = selection with { Reading = SpeechPack.Melo };
-        return selection;
+        if (selection.Reading == SpeechPack.QwenTts &&
+            (!hardware.SupportsAvx2 || !speech.Inspect(SpeechPack.QwenTts).Supported))
+            selection = selection with { Reading = SpeechPack.Melo };
+        if (selection.Dictation == SpeechPack.QwenAsr && !speech.Inspect(SpeechPack.QwenAsr).Supported)
+            selection = selection with { Dictation = speech.Installed(SpeechPack.QwenAsrOnnx)
+                ? SpeechPack.QwenAsrOnnx : SpeechPack.XAsr };
+        return selection.Normalize();
 
         SpeechPack Reuse(SpeechPack best, SpeechPack light, SpeechPack enhanced)
         {
             var other = best == light ? enhanced : light;
-            return !speech.Installed(best) && speech.Installed(other) ? other : best;
+            if (speech.Installed(best)) return best;
+            if (speech.Installed(other)) return other;
+            return light == SpeechPack.XAsr && speech.Installed(SpeechPack.QwenAsrOnnx)
+                ? SpeechPack.QwenAsrOnnx : best;
         }
     }
 

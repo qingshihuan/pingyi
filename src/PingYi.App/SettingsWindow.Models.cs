@@ -21,12 +21,14 @@ public partial class SettingsWindow
         RuntimeHardware = new RuntimeSetupPanel(services?.ManagedModels.Runtimes, RuntimeBackend,
             services?.Settings ?? new(), services);
         RuntimeHost.Content = RuntimeHardware;
+        InitializeLocalPresets();
         if (services is not null) LocalModels.SetInspector(services.ManagedModels.InspectModelFiles);
         LocalModels.SelectionChanged += SelectionChanged;
         RuntimeHardware.SelectionChanged += SelectionChanged;
         RuntimeHardware.ActivityChanged += busy =>
         {
             if (_settingsClosed) return;
+            if (!busy && services is not null) SetLocalPresets(services.Settings);
             LocalModels.IsEnabled = AutomaticLocalSetupButton.IsEnabled = !busy && _managedModelOperation is null;
             SaveSettingsButton.IsEnabled = !busy && _managedModelOperation is null && !_preparingUpdate;
         };
@@ -38,6 +40,7 @@ public partial class SettingsWindow
 
     private void LoadLocalSelection(AppSettings settings)
     {
+        SetLocalPresets(settings);
         LocalModels.Select(settings.ManagedModelPackageId);
         RuntimeHardware.ApplySettings(settings);
         RefreshLocalSelection();
@@ -48,14 +51,17 @@ public partial class SettingsWindow
         LocalFooter.IsVisible = LocalSettingsTab.IsSelected;
         SettingsFooter.IsVisible = !LocalFooter.IsVisible;
         if (!LocalFooter.IsVisible) return;
+        RefreshLocalPresets();
+        _ = DetectSpeechPresetsAsync();
         _ = RuntimeHardware.EnsureDetectedAsync();
     }
 
     private void RefreshLocalLabels()
     {
         LocalTitle.Text = Pick("本地模型", "Local models");
-        LocalModelHint.Text = Pick("选择模型和运行设备，验证通过后用于识字、翻译和图片描述。",
-            "Choose a model and device for recognition, translation and image descriptions.");
+        LocalModelHint.Text = Pick("翻译模型和设备验证通过后应用。听写和朗读的设备可在「语音设置」中分别选择。",
+            "Apply a translation model and device after verification. Choose speech devices separately in Voice settings.");
+        RefreshPresetLabels();
         ManagedModelExpander.Header = Pick("模型文件与来源", "Model files and source");
         RuntimeStatusExpander.Header = Pick("运行状态", "Runtime status");
         ManagedModelFolderButton.Content = Pick("打开模型文件夹", "Open model folder");
@@ -67,6 +73,7 @@ public partial class SettingsWindow
 
     private void RefreshLocalSelection(bool retainMessage = false)
     {
+        RefreshLocalPresets();
         var model = LocalModels.SelectedModel;
         ManagedModelSummaryText.Text = $"{model.LocalizedDisplayName}\n{model.Quantization}  ·  {model.License}\n{model.LocalizedHardwareHint}\n"
             + Pick("优先从魔搭下载，超时或持续低速时自动切换到 Hugging Face。", "ModelScope first, then Hugging Face on timeout or sustained slow speeds.");
@@ -94,6 +101,7 @@ public partial class SettingsWindow
     {
         if (busy) CancelButtonFeedbackReset(SaveSettingsButton);
         RuntimeHardware.SetParentBusy(busy);
+        LocalSpeechOptionsButton.IsEnabled = !busy;
         LocalModels.IsEnabled = ManagedModelExpander.IsEnabled = RuntimeStatusExpander.IsEnabled = !busy;
         AutomaticLocalSetupButton.IsVisible = AutomaticLocalSetupButton.IsEnabled = SaveSettingsButton.IsEnabled = !busy;
         CurrentModelSettingsTab.IsEnabled = ApiSettingsTab.IsEnabled = HotkeySettingsTab.IsEnabled = GeneralSettingsTab.IsEnabled = !busy;

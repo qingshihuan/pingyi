@@ -20,7 +20,7 @@ public sealed partial class RuntimeManager
         if (version.ExitCode != 0)
             throw new ProviderException("runtime_dependency_missing", "新后端无法启动；旧后端未停止。 / New backend cannot start; the previous backend was not stopped.");
         if (runtime.Backend == "cpu") return;
-        var devices = await GpuInventory.ListDevicesAsync(runtime.Executable, runtime.Backend, token);
+        var devices = await ListDevicesAsync(runtime, token);
         if (RuntimeDeviceChoice.Resolve(selection, runtime.Backend, devices) is null)
             throw new ProviderException("runtime_no_gpu", "新后端没有可用显卡；旧后端未停止。 / No GPU in the new backend; the previous backend was not stopped.");
     }

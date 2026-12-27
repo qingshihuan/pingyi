@@ -72,8 +72,10 @@ public class ApplePolishTests
             result.SetError(new string('x', 300), keepSource: true);
             result.Show();
             result.UpdateLayout();
-            foreach (var name in new[] { "RepairButton", "SourceTextBox", "TranslationTextBox", "PinButton" })
+            foreach (var name in new[] { "RepairButton", "SourceTextBox", "TranslationTextBox", "VoiceSettingsButton", "PinButton" })
                 AssertFits(result, C<Control>(result, name));
+            foreach (var name in new[] { "SourceTextBox", "TranslationTextBox" })
+                Assert.True(C<TextBox>(result, name).Bounds.Height >= C<TextBox>(result, name).LineHeight);
             Assert.False(C<TextBox>(result, "SourceTextBox").IsReadOnly);
             Assert.True(C<TextBox>(result, "TranslationTextBox").IsReadOnly);
             Assert.False(C<ProgressBar>(result, "ProcessingProgress").IsVisible);

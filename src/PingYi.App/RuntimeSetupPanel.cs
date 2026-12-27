@@ -144,6 +144,9 @@ internal sealed partial class RuntimeSetupPanel : StackPanel
     }
 
     internal event Action? SelectionChanged;
+    internal event Action? InventoryChanged;
+    internal string? DetectedBackend => _detectedBackend;
+    internal IReadOnlyList<RuntimeDevice> DetectedDevices => _devices;
     internal LocalSetupSelection Selection(ManagedMultimodalModel model) =>
         new(model, SelectedBackend, SelectedBackend == "cpu" ? "auto" : SelectedDevice, AllowMirrors, MirrorPrefixes);
 
@@ -212,7 +215,7 @@ internal sealed partial class RuntimeSetupPanel : StackPanel
         var hardware = await _manager.DetectAsync(true, token);
         _inventory.Text = string.Join('\n', hardware.Select(gpu => gpu.ToString()));
         var runtime = await _manager.RecommendedInstalledAsync(SelectedBackend, _selection, token);
-        var devices = runtime is null || runtime.Backend == "cpu" ? [] : await GpuInventory.ListDevicesAsync(runtime.Executable, runtime.Backend, token);
+        var devices = runtime is null ? [] : await _manager.ListDevicesAsync(runtime, token);
         token.ThrowIfCancellationRequested();
         _hasScanned = true;
         SetDeviceChoices(devices, runtime?.Backend);
@@ -250,6 +253,7 @@ internal sealed partial class RuntimeSetupPanel : StackPanel
         Devices.ItemsSource = choices;
         Devices.SelectedItem = choices.First(c => c.Value == previous);
         RefreshInfo();
+        InventoryChanged?.Invoke();
     }
 
     private Task InstallAsync()

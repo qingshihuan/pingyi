@@ -22,7 +22,7 @@ public sealed record DictationStatus(SpeechPack? Pack, ModeReadiness Readiness)
                 SpeechPhase.Recognizing => "dictation-recognizing",
                 _ => "dictation-loading"
             }));
-        if (speech.InstallingPack is { } installing && installing is SpeechPack.XAsr or SpeechPack.QwenAsr)
+        if (speech.InstallingPack is { } installing && installing is SpeechPack.XAsr or SpeechPack.QwenAsr or SpeechPack.QwenAsrOnnx)
             return new(installing, new(ModeReadinessState.InProgress, "dictation-installing"));
         var options = speech.Options;
         var pack = options.Dictation;
